@@ -16,7 +16,7 @@ public struct Pictures {
     internal init(storage: CompoundFileStorage) throws {
         self.storage = storage
         
-        var dataStream = storage.dataStream
+        var dataStream = try storage.readDataStream()
         self.bStoreDelay = try OfficeArtBStoreDelay(dataStream: &dataStream, size: dataStream.count)
         if dataStream.remainingCount != 0 {
             throw OfficeFileError.corrupted

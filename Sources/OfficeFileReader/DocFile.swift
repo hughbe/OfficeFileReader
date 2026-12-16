@@ -27,7 +27,7 @@ public class DocFile {
         /// beginning.
         /// In the context of Word Binary Files, the delay stream that is referenced in [MS-ODRAW] is the WordDocument stream.
         /// The WordDocument stream MUST NOT be larger than 0x7FFFFFFF bytes.
-        guard let wordDocumentStorage = self.compoundFile.rootStorage.children["WordDocument"] else {
+        guard let wordDocumentStorage = self.compoundFile.rootStorage["WordDocument"] else {
             throw OfficeFileError.missingStream(name: "WordDocument")
         }
 
@@ -44,11 +44,11 @@ public class DocFile {
         /// unreferenced stream MUST be ignored.
         /// The Table Stream MUST NOT be larger than 0x7FFFFFFF bytes.
         let tableStreamName = self.wordDocumentStream.fib.base.fWhichTblStm ? "1Table" : "0Table"
-        guard let tableStreamStorage = self.compoundFile.rootStorage.children[tableStreamName] else {
+        guard let tableStreamStorage = self.compoundFile.rootStorage[tableStreamName] else {
             throw OfficeFileError.missingStream(name: tableStreamName)
         }
         
-        self.tableStreamData = tableStreamStorage.data
+        self.tableStreamData = try tableStreamStorage.readData()
     }
     
     public lazy var characters: (text: String, positions: [FileCharacterPosition])? = try? {
@@ -2528,7 +2528,7 @@ public class DocFile {
     }
     
     public lazy var macros: VBAFile? = try? {
-        guard let storage = self.compoundFile.rootStorage.children["Macros"] else {
+        guard let storage = self.compoundFile.rootStorage["Macros"] else {
             return nil
         }
         
@@ -2536,16 +2536,16 @@ public class DocFile {
     }()
     
     public lazy var compObjStream: CompObjStream? = try? {
-        guard let storage = self.compoundFile.rootStorage.children["\u{0001}CompObj"] else {
+        guard let storage = self.compoundFile.rootStorage["\u{0001}CompObj"] else {
             return nil
         }
         
-        var dataStream = storage.dataStream
+        var dataStream = try storage.readDataStream()
         return try CompObjStream(dataStream: &dataStream, count: dataStream.count)
     }()
     
     public lazy var objectPool: ObjectPool? = try? {
-        guard let storage = self.compoundFile.rootStorage.children["ObjectPool"] else {
+        guard let storage = self.compoundFile.rootStorage["ObjectPool"] else {
             return nil
         }
         

@@ -16,11 +16,10 @@ public struct ObjectPool {
     public let embeddedObjects: [EmbeddedOleObject]
     
     internal init(storage: CompoundFileStorage) throws {
-        var storage = storage
-
         var embeddedObjects: [EmbeddedOleObject] = []
-        embeddedObjects.reserveCapacity(storage.children.count)
-        for child in storage.children.values {
+        let children = storage.orderedChildren
+        embeddedObjects.reserveCapacity(children.count)
+        for child in children {
             embeddedObjects.append(try EmbeddedOleObject(storage: child))
         }
         
@@ -37,15 +36,13 @@ public struct ObjectPool {
         public let oleItemName: LengthPrefixedAnsiString?
         
         internal init(storage: CompoundFileStorage) throws {
-            var storage = storage
-            
             /// [MS-DOC] 2.1.4.2 Print Stream
             /// Each storage within the ObjectPool storage optionally contains a stream whose name is "\003PRINT" where \003 is the character
             /// with value 0x0003, not the string literal "\003". This stream contains an MFPF followed immediately by a Metafile as specified in
             /// [MS-WMF]. If no PRINT or EPRINT stream is present, then the object does not have a print presentation distinct from its screen
             /// presentation.
-            if let child = storage.children["\u{0003}PRINT"] {
-                var dataStream = child.dataStream
+            if let child = storage["\u{0003}PRINT"] {
+                var dataStream = try child.readDataStream()
                 self.printStream = try PrintStream(dataStream: &dataStream, count: dataStream.count)
             } else {
                 self.printStream = nil
@@ -56,22 +53,22 @@ public struct ObjectPool {
             /// with value 0x0003, not the string literal "\003".<2> This stream contains an Enhanced Metafile, as specified in [MS-EMF], to be
             /// used when printing the object. If no EPRINT or PRINT stream is present, then the object does not have a print presentation distinct
             /// from its screen presentation.
-            if let child = storage.children["\u{0003}EPRINT"] {
-                var dataStream = child.dataStream
+            if let child = storage["\u{0003}EPRINT"] {
+                var dataStream = try child.readDataStream()
                 self.ePrintStream = try PrintStream(dataStream: &dataStream, count: dataStream.count)
             } else {
                 self.ePrintStream = nil
             }
             
-            if let child = storage.children["\u{0001}Ole"] {
-                var dataStream = child.dataStream
+            if let child = storage["\u{0001}Ole"] {
+                var dataStream = try child.readDataStream()
                 self.oleStream = try OLEStream(dataStream: &dataStream, count: dataStream.count)
             } else {
                 self.oleStream = nil
             }
             
-            if let child = storage.children["\u{0001}CompObj"] {
-                var dataStream = child.dataStream
+            if let child = storage["\u{0001}CompObj"] {
+                var dataStream = try child.readDataStream()
                 self.compObjStream = try CompObjStream(dataStream: &dataStream, count: dataStream.count)
             } else {
                 self.compObjStream = nil
@@ -81,22 +78,22 @@ public struct ObjectPool {
             /// Each storage within the ObjectPool storage contains a stream whose name is "\003ObjInfo" where \003 is the character with value
             /// 0x0003, not the string literal "\003". This stream contains an ODT structure which specifies information about that embedded
             /// OLE object.
-            if let child = storage.children["\u{0003}ObjInfo"] {
-                var dataStream = child.dataStream
+            if let child = storage["\u{0003}ObjInfo"] {
+                var dataStream = try child.readDataStream()
                 self.objInfo = try ODT(dataStream: &dataStream, count: dataStream.count)
             } else {
                 self.objInfo = nil
             }
 
-            if let child = storage.children["\u{0001}Ole10Native"] {
-                var dataStream = child.dataStream
+            if let child = storage["\u{0001}Ole10Native"] {
+                var dataStream = try child.readDataStream()
                 self.oleNativeStream = try OLENativeStream(dataStream: &dataStream, count: dataStream.count)
             } else {
                 self.oleNativeStream = nil
             }
             
-            if let child = storage.children["\u{0001}Ole10ItemName"] {
-                var dataStream = child.dataStream
+            if let child = storage["\u{0001}Ole10ItemName"] {
+                var dataStream = try child.readDataStream()
                 self.oleItemName = try LengthPrefixedAnsiString(dataStream: &dataStream)
             } else {
                 self.oleItemName = nil

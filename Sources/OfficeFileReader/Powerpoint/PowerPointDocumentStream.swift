@@ -26,7 +26,7 @@ public struct PowerPointDocumentStream {
     
     internal init(storage: CompoundFileStorage, currentUser: CurrentUser) throws {
         self.storage = storage
-        self.dataStream = storage.dataStream
+        self.dataStream = try storage.readDataStream()
 
         /// Part 1: Construct the persist object directory.
         /// 1. Read the CurrentUserAtom record (section 2.3.2) from the Current User Stream (section 2.1.1). All seek operations in the steps that follow

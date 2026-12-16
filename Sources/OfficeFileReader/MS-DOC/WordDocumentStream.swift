@@ -23,7 +23,7 @@ public struct WordDocumentStream {
     
     public init(storage: CompoundFileStorage) throws {
         self.storage = storage
-        self.data = storage.data
+        self.data = try storage.readData()
         
         var dataStream = DataStream(self.data)
         self.fib = try Fib(dataStream: &dataStream)
