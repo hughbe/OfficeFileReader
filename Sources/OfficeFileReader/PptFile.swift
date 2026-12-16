@@ -23,7 +23,7 @@ public class PptFile {
         /// [MS-PPT] 2.1.1 Current User Stream
         /// A required stream whose name MUST be "Current User".
         /// The contents of this stream are specified by the CurrentUserAtom record (section 2.3.2).
-        guard let currentUserStorage = self.compoundFile.rootStorage.children["Current User"] else {
+        guard let currentUserStorage = self.compoundFile.rootStorage["Current User"] else {
             throw OfficeFileError.corrupted
         }
         
@@ -48,7 +48,7 @@ public class PptFile {
         /// current user edit.
         /// Let a live record be specified as any top-level record in this stream, or any descendant of a top-level record in this stream, identified by the
         /// following process:
-        guard let powerPointDocumentStreamStorage = self.compoundFile.rootStorage.children["PowerPoint Document"] else {
+        guard let powerPointDocumentStreamStorage = self.compoundFile.rootStorage["PowerPoint Document"] else {
             throw OfficeFileError.corrupted
         }
         
@@ -56,7 +56,7 @@ public class PptFile {
     }
     
     public lazy var pictures: Pictures? = try? {
-        guard let storage = self.compoundFile.rootStorage.children["Pictures"] else {
+        guard let storage = self.compoundFile.rootStorage["Pictures"] else {
             return nil
         }
         

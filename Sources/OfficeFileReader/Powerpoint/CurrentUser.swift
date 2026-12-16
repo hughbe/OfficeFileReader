@@ -16,7 +16,7 @@ public struct CurrentUser {
     internal init(storage: CompoundFileStorage) throws {
         self.storage = storage
         
-        var dataStream = storage.dataStream
+        var dataStream = try storage.readDataStream()
         self.currentUserAtom = try CurrentUserAtom(dataStream: &dataStream, storageSize: dataStream.count)
     }
 }
