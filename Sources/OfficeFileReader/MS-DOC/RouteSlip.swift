@@ -18,10 +18,10 @@ public struct RouteSlip {
     public let iStage: Int16
     public let delOption: DocumentRouteType
     public let cRecip: Int16
-    public let szSubject: String
-    public let szMessage: String
-    public let szStatus: String
-    public let szTitle: String
+    public let szSubject: ANSIString
+    public let szMessage: ANSIString
+    public let szStatus: ANSIString
+    public let szTitle: ANSIString
     public let rgRouteSlips: [RouteSlipInfo]
     
     public init(dataStream: inout DataStream) throws {
@@ -75,16 +75,16 @@ public struct RouteSlip {
         /// szSubject (variable): A length-prefixed string containing ANSI characters that represent the subject to be mailed with the route slip. This string
         /// MUST be less than 256 characters in length. The string is encoded by using the system code page of the computer that saved the file.
         let szSubjectLength: UInt16 = try dataStream.read(endianess: .littleEndian)
-        self.szSubject = try dataStream.readANSIText(count: Int(szSubjectLength))
-        guard self.szSubject.count < 256 else {
+        self.szSubject = try dataStream.readANSIString(count: Int(szSubjectLength))
+        guard self.szSubject.bytes.count < 256 else {
             throw OfficeFileError.corrupted
         }
         
         /// szMessage (variable): A length-prefixed string containing ANSI characters that represent the message body to be mailed with the route slip.
         /// This string MUST be less than 256 characters in length. The string is encoded by using the system code page of the computer that saved the file.
         let szMessageLength: UInt16 = try dataStream.read(endianess: .littleEndian)
-        self.szMessage = try dataStream.readANSIText(count: Int(szMessageLength))
-        guard self.szMessage.count < 256 else {
+        self.szMessage = try dataStream.readANSIString(count: Int(szMessageLength))
+        guard self.szMessage.bytes.count < 256 else {
             throw OfficeFileError.corrupted
         }
         
@@ -92,16 +92,16 @@ public struct RouteSlip {
         /// the route slip. This string MUST be less than 256 characters in length. The string is encoded by using the system code page of the computer
         /// that saved the file.
         let szStatusLength: UInt16 = try dataStream.read(endianess: .littleEndian)
-        self.szStatus = try dataStream.readANSIText(count: Int(szStatusLength))
-        guard self.szStatus.count < 256 else {
+        self.szStatus = try dataStream.readANSIString(count: Int(szStatusLength))
+        guard self.szStatus.bytes.count < 256 else {
             throw OfficeFileError.corrupted
         }
         
         /// szTitle (variable): A length-prefixed string containing ANSI characters that represent a title for the route slip. This string MUST be less than 256
         /// characters long. The string is encoded by using the system code page of the computer that saved the file.
         let szTitleLength: UInt16 = try dataStream.read(endianess: .littleEndian)
-        self.szTitle = try dataStream.readANSIText(count: Int(szTitleLength))
-        guard self.szTitle.count < 256 else {
+        self.szTitle = try dataStream.readANSIString(count: Int(szTitleLength))
+        guard self.szTitle.bytes.count < 256 else {
             throw OfficeFileError.corrupted
         }
         

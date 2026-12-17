@@ -16,7 +16,9 @@ public struct VtVecUnalignedLpstrValue {
     public let cElements: UInt32
     public let rgString: [UnalignedLpstr]
     
-    public init(dataStream: inout DataStream) throws {
+    /// - Parameter codePage: The enclosing property set's CodePage property ([MS-OLEPS] 2.18.2), which gives the encoding of
+    ///   Lpstr and UnalignedLpstr values. OlePropertySet reads it as `PropertySet.codePage`. Pass nil if it isn't known.
+    public init(dataStream: inout DataStream, codePage: UInt16?) throws {
         /// cElements (4 bytes): An unsigned integer specifying the number of elements in rgString.
         self.cElements = try dataStream.read(endianess: .littleEndian)
         
@@ -24,7 +26,7 @@ public struct VtVecUnalignedLpstrValue {
         var rgString: [UnalignedLpstr] = []
         rgString.reserveCapacity(Int(self.cElements))
         for _ in 0..<self.cElements {
-            rgString.append(try UnalignedLpstr(dataStream: &dataStream))
+            rgString.append(try UnalignedLpstr(dataStream: &dataStream, codePage: codePage))
         }
         
         self.rgString = rgString

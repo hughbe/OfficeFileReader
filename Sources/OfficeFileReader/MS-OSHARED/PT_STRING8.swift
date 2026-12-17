@@ -12,13 +12,13 @@ import DataStream
 /// A recipient property that is an ANSI character set string as specified in [MS-OXCDATA].
 public struct PT_STRING8 {
     public let size: UInt16
-    public let value: String
+    public let value: ANSIString
     
     public init(dataStream: inout DataStream) throws {
         /// Size (2 bytes): An unsigned integer that specifies the size, in bytes, of Value.
         self.size = try dataStream.read(endianess: .littleEndian)
         
         /// Value (variable): An array of characters from the ANSI character set as specified in [MS-OXCDATA].
-        self.value = try dataStream.readANSIText(count: Int(self.size))
+        self.value = try dataStream.readANSIString(count: Int(self.size))
     }
 }

@@ -14,7 +14,7 @@ import DataStream
 public struct PICFAndOfficeArtData {
     public let picf: PICF
     public let cchPicName: UInt8?
-    public let stPicName: String?
+    public let stPicName: ANSIString?
     public let picture: OfficeArtInlineSpContainer
     
     public init(dataStream: inout DataStream) throws {
@@ -32,7 +32,7 @@ public struct PICFAndOfficeArtData {
         /// stPicName (variable): An optional string of ANSI characters that specifies the full path and file name of the picture. This value MUST exist
         /// if and only if picf.mfpf.mm is MM_SHAPEFILE (0x0066). The length of the string is equal to cchPicName and is not null-terminated.
         if self.picf.mfpf.mm == .shapeFile {
-            self.stPicName = try dataStream.readANSIText(count: Int(self.cchPicName!))
+            self.stPicName = try dataStream.readANSIString(count: Int(self.cchPicName!))
         } else {
             self.stPicName = nil
         }

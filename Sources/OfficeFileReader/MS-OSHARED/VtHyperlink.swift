@@ -58,14 +58,14 @@ public struct VtHyperlink {
         
         /// hlink1 (variable): MUST be a VtString structure (section 2.3.3.1.11) with hlink1.wType equal to VT_LPWSTR. hlink1.stringValue specifies
         /// the hyperlink target.
-        self.hlink1 = try VtString(dataStream: &dataStream)
+        self.hlink1 = try VtString(dataStream: &dataStream, codePage: nil)
         if self.hlink1.stringType != 0x001F {
             throw OfficeFileError.corrupted
         }
         
         /// hlink2 (variable): MUST be a VtString structure (section 2.3.3.1.11) with hlink2.wType equal to VT_LPWSTR. hlink2.stringValue specifies
         /// the hyperlink location.
-        self.hlink2 = try VtString(dataStream: &dataStream)
+        self.hlink2 = try VtString(dataStream: &dataStream, codePage: nil)
         if self.hlink2.stringType != 0x001F {
             throw OfficeFileError.corrupted
         }

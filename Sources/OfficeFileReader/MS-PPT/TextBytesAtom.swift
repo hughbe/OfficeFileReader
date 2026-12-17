@@ -44,4 +44,12 @@ public struct TextBytesAtom {
             throw OfficeFileError.corrupted
         }
     }
+
+    /// The text. Each byte is the low byte of a UTF-16 character whose high byte is 0x00, so byte 0xE9 is U+00E9 and byte
+    /// 0x93 is U+0093. This is ISO-8859-1, not Windows-1252.
+    public var text: String {
+        var scalars = String.UnicodeScalarView()
+        scalars.append(contentsOf: textBytes.map { Unicode.Scalar($0) })
+        return String(scalars)
+    }
 }
