@@ -28,13 +28,13 @@ public struct ItemMoniker {
         /// delimiterAnsi (variable): A null-terminated array of ANSI characters that specifies a delimiter for this moniker. Delimiters are used to separate
         /// monikers that are part of a collection of monikers in a composite moniker. The number of characters in the array is determined by the
         /// position of the terminating NULL character.
-        self.delimiterAnsi = try dataStream.readAsciiString()!
+        self.delimiterAnsi = try dataStream.readNullTerminatedANSIText()
         
         /// delimiterUnicode (variable): An optional array of Unicode characters that specifies a delimiter for this moniker if the delimiter cannot be
         /// completely specified in ANSI characters. This field MUST exist if and only if delimiterLength is greater than the size of delimiterAnsi in
         /// bytes. The number of characters in the array is determined by (delimiterLength - (size of delimiterAnsi in bytes)) / 2.
         let sizeOfDelimiterAnsi = dataStream.position - startPosition1
-        self.delimiterUnicode = try dataStream.readString(count: Int(self.delimiterLength) - sizeOfDelimiterAnsi, encoding: .utf16LittleEndian)!
+        self.delimiterUnicode = try dataStream.readUTF16Text(count: Int(self.delimiterLength) - sizeOfDelimiterAnsi)
         
         if dataStream.position - startPosition1 != self.delimiterLength {
             throw OfficeFileError.corrupted
@@ -47,13 +47,13 @@ public struct ItemMoniker {
         
         /// itemAnsi (variable): A null-terminated array of ANSI characters that specifies the string used to identify this item in a collection of items.
         /// The number of characters in this array is specified by itemLength.
-        self.itemAnsi = try dataStream.readAsciiString()!
+        self.itemAnsi = try dataStream.readNullTerminatedANSIText()
         
         /// itemUnicode (variable): An optional array of Unicode characters that specifies the string used to identify this item in a collection of items,
         /// if the string cannot be completely specified in ANSI characters. This field MUST exist if and only if itemLength is greater than the size of
         /// itemAnsi in bytes. The number of characters in the array is determined by (itemLength – (size of itemAnsi field in bytes)) / 2.
-        let sizeOfItemAnsi = dataStream.position - startPosition1
-        self.itemUnicode = try dataStream.readString(count: Int(self.itemLength) - sizeOfItemAnsi, encoding: .utf16LittleEndian)!
+        let sizeOfItemAnsi = dataStream.position - startPosition2
+        self.itemUnicode = try dataStream.readUTF16Text(count: Int(self.itemLength) - sizeOfItemAnsi)
         
         if dataStream.position - startPosition2 != self.itemLength {
             throw OfficeFileError.corrupted

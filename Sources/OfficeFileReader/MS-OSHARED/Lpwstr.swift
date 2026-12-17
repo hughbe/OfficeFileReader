@@ -23,7 +23,7 @@ public struct Lpwstr {
         let startPosition = dataStream.position
         
         /// value (variable): A null-terminated array of Unicode characters defining the string.
-        self.value = try dataStream.readString(count: Int(self.cch * 2) - 2, encoding: .ascii)!.trimmingCharacters(in: ["\0"])
+        self.value = try dataStream.readUTF16Text(count: Int(self.cch) * 2 - 2).trimmingCharacters(in: ["\0"])
         if dataStream.position + 2 > dataStream.count {
             throw OfficeFileError.corrupted
         }

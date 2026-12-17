@@ -20,16 +20,16 @@ public struct PrDrvr {
         let startPosition = dataStream.position
         
         /// szPrinter (variable): A null-terminated string of ANSI characters that specifies the printer name that is used by the computer or the network.
-        self.szPrinter = try dataStream.readAsciiString()!
+        self.szPrinter = try dataStream.readNullTerminatedANSIText()
         
         /// szPrPort (variable): A null-terminated string of ANSI characters that specifies the printer port.
-        self.szPrPort = try dataStream.readAsciiString()!
+        self.szPrPort = try dataStream.readNullTerminatedANSIText()
         
         /// szPrDriver (variable): A null-terminated string of ANSI characters that specifies the printer driver.
-        self.szPrDriver = try dataStream.readAsciiString()!
+        self.szPrDriver = try dataStream.readNullTerminatedANSIText()
         
         /// szTruePrnName (variable): A null-terminated string of ANSI characters that specifies the product name from the printer manufacturer.
-        self.szTruePrnName = try dataStream.readAsciiString()!
+        self.szTruePrnName = try dataStream.readNullTerminatedANSIText()
         
         if dataStream.position - startPosition != size {
             throw OfficeFileError.corrupted

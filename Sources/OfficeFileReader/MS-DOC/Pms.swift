@@ -71,7 +71,7 @@ public struct Pms {
         /// lxszSqlStr (variable): The null-terminated Unicode SQL Query string. For example, "SELECT * FROM [myTable] WHERE …", where myTable is
         /// the table name in the database that is connected. This field is not present if cblxszSqlStr is zero.
         if self.cblszSqlStr != 0 {
-            self.lxszSqlStr = try dataStream.readString(count: Int(self.cblszSqlStr) - 2, encoding: .utf16LittleEndian)!
+            self.lxszSqlStr = try dataStream.readUTF16Text(count: Int(self.cblszSqlStr) - 2)
             if dataStream.position + 2 > dataStream.count {
                 throw OfficeFileError.corrupted
             }

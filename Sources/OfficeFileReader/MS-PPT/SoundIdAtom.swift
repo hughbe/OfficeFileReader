@@ -41,7 +41,7 @@ public struct SoundIdAtom {
         /// soundId (variable): A UTF-16 Unicode [RFC2781] string representation of the base-10 form of an integer value that specifies the sound
         /// identifier for a sound. The integer value MUST be greater than zero, less than or equal to the seed specified by the SoundCollectionAtom
         /// record and unique within the SoundCollectionContainer record (section 2.4.16.1). The length, in bytes, of the field is specified by rh.recLen.
-        self.soundId = try dataStream.readString(count: Int(self.rh.recLen), encoding: .utf16LittleEndian)!
+        self.soundId = try dataStream.readUTF16Text(count: Int(self.rh.recLen))
         
         guard dataStream.position - startPosition == self.rh.recLen else {
             throw OfficeFileError.corrupted

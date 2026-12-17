@@ -53,10 +53,10 @@ public struct FieldMapDataItem {
 
             self.data = .mailMergeFieldIsBeingMappedToDataSourceColumn(data: data)
         } else if fieldMapDataId == 0x0002 {
-            let data = try dataStream.readString(count: Int(self.cbFieldMapData), encoding: .utf16LittleEndian)!
+            let data = try dataStream.readUTF16Text(count: Int(self.cbFieldMapData))
             self.data = .nameOfDataSourceColumnBeingMapped(data: data)
         } else if fieldMapDataId == 0x0003 {
-            let data = try dataStream.readString(count: Int(self.cbFieldMapData), encoding: .utf16LittleEndian)!
+            let data = try dataStream.readUTF16Text(count: Int(self.cbFieldMapData))
             self.data = .nameOfStandardMailMergeFieldDataSourceColumnIsBeingMapped(data: data)
         } else if fieldMapDataId == 0x0004 {
             let data: UInt32 = try dataStream.read(endianess: .littleEndian)

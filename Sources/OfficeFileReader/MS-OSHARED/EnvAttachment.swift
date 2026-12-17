@@ -26,7 +26,7 @@ public struct EnvAttachment {
         self.attachmentNameSize = try dataStream.read()
         
         /// AttachmentName (variable): A Unicode character array that contains the file name of the attachment.
-        self.attachmentName = try dataStream.readString(count: Int(self.attachmentNameSize) * 2, encoding: .utf16LittleEndian)!
+        self.attachmentName = try dataStream.readUTF16Text(count: Int(self.attachmentNameSize) * 2)
         
         /// AttachmentSizeLowOrderBits (4 bytes): An unsigned integer that contains the low-order bits for the file size of the attachment.
         self.attachmentSizeLowOrderBits = try dataStream.read(endianess: .littleEndian)

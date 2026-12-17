@@ -18,7 +18,7 @@ public struct Utf8UnicodeString: ExpressibleByStringLiteral, Hashable {
     }
     
     public init(dataStream: inout DataStream, byteCount: Int) throws {
-        self.value = try dataStream.readString(count: byteCount, encoding: .utf8)!
+        self.value = try dataStream.readUTF8Text(count: byteCount)
     }
 }
 

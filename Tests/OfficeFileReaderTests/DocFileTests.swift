@@ -185,11 +185,62 @@ final class DocFileTests: XCTestCase {
             let data = try getData(name: "sample", fileExtension: "doc")
             let file = try DocFile(data: data)
 
+            // One compressed piece of 8-bit text, with Windows-1252 curly quotes (0x93, 0x94) and em dashes (0x97).
             let text = try file.getText(at: 0)!
-            print(text)
+            XCTAssertEqual(32915, text.count)
+            XCTAssertTrue(text.hasPrefix("(\rTemplate for Preparation of Papers for IEEE Sponsored Conferences & Symposia\r"))
+            XCTAssertTrue(text.contains("\u{201C}template\u{201D} to prepare your manuscript."))
+            XCTAssertTrue(text.contains("\u{2014}"))
         }
     }
+
+    func testUncompressedText() throws {
+        // One uncompressed piece of 6288 UTF-16 characters.
+        let file = try DocFile(data: try getData(name: "file-sample_100kB", fileExtension: "doc"))
+        let text = try file.getText(at: 0)!
+        XCTAssertEqual(6288, text.utf16.count)
+        XCTAssertTrue(text.hasPrefix("Lorem ipsum \r\rLorem ipsum dolor sit amet, consecte"))
+    }
     
+    func testTextInSeveralPieces() throws {
+        // Nine pieces, compressed and uncompressed. Each piece's text starts at its own offset in the WordDocument stream.
+        let file = try DocFile(data: try getData(name: "testole", fileExtension: "doc"))
+        let plcPcd = file.clx!.pcdt.plcPcd
+        XCTAssertEqual(9, plcPcd.aPcd.count)
+        XCTAssertFalse(plcPcd.aPcd[1].fc.fCompressed)
+
+        let characters = file.characters!
+        XCTAssertEqual(6937, characters.text.utf16.count)
+        XCTAssertTrue(characters.text.contains(" of nature do not depend on the choice o"))
+        var expected = ""
+        for cp in plcPcd.aCP.dropLast() {
+            expected += try file.getText(at: cp)!
+        }
+        XCTAssertEqual(expected, characters.text)
+        XCTAssertEqual(plcPcd.aCP.dropLast().map { $0 }, characters.positions.map { $0.characterPosition })
+        XCTAssertEqual(1536, characters.positions[1].dataPosition)
+    }
+
+    func testParagraphsInSeveralPieces() throws {
+        // Some paragraphs in testole.doc start in one piece and end in the next.
+        let file = try DocFile(data: try getData(name: "testole", fileExtension: "doc"))
+        let text = file.characters!.text
+        let paragraphs = file.paragraphs!
+        XCTAssertEqual(146, paragraphs.count)
+        XCTAssertEqual(text, paragraphs.map { $0.text }.joined())
+        for paragraph in paragraphs {
+            XCTAssertTrue(paragraph.text.hasSuffix("\r") || paragraph.text.hasSuffix("\u{7}") || paragraph.text.hasSuffix("\u{C}"))
+        }
+
+        var start: CP = 0
+        for paragraph in paragraphs {
+            let end = start + CP(paragraph.text.utf16.count) - 1
+            XCTAssertEqual(start, try file.getParagraphStart(containing: end))
+            XCTAssertEqual(end, try file.getParagraphEnd(containing: start))
+            start = end + 1
+        }
+    }
+
     func testVba() throws {
         do {
             /* hughbe */

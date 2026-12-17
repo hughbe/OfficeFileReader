@@ -22,7 +22,7 @@ public struct FSDAP {
         self.cch = try dataStream.read(endianess: .littleEndian)
         
         /// rgValue (variable): A null-terminated sequence of Unicode characters that specifies the value of the attribute represented by this FSDAP.
-        self.rgValue = try dataStream.readString(count: Int(self.cch * 2), encoding: .utf16LittleEndian)!
+        self.rgValue = try dataStream.readUTF16Text(count: Int(self.cch) * 2)
         
         let nullTerminator: UInt16 = try dataStream.read(endianess: .littleEndian)
         if nullTerminator != 0x0000 {

@@ -30,6 +30,6 @@ public struct RouteSlipInfo {
         
         /// szName (variable): A narrow string that specifies the name or e-mail alias of the routing slip recipient. The length of the string MUST be equal to
         /// cbszName. The string is encoded by using the operating system code page of the computer that last saved this file.
-        self.szName = try dataStream.readString(count: Int(self.cbszName), encoding: .ascii)!
+        self.szName = try dataStream.readANSIText(count: Int(self.cbszName))
     }
 }

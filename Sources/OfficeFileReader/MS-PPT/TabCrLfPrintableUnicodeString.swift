@@ -24,6 +24,6 @@ public struct TabCrLfPrintableUnicodeString: ExpressibleByStringLiteral, Hashabl
     }
     
     public init(dataStream: inout DataStream, byteCount: Int) throws {
-        self.value = try dataStream.readString(count: byteCount, encoding: .utf16LittleEndian)!
+        self.value = try dataStream.readUTF16Text(count: byteCount)
     }
 }

@@ -20,6 +20,6 @@ public struct WString {
         
         /// data (variable): Array of Unicode characters. The number of characters in the array MUST be equal to the value of the cLen field.
         /// Because this is a non-null-terminated Unicode string all of the elements of this string MUST NOT have a value of 0x0000.
-        self.data = try dataStream.readString(count: Int(self.cLen) * 2, encoding: .utf16LittleEndian)!
+        self.data = try dataStream.readUTF16Text(count: Int(self.cLen) * 2)
     }
 }

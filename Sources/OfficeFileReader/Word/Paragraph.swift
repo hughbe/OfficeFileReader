@@ -7,16 +7,14 @@
 
 public struct Paragraph {
     private let document: DocFile
-    private let textPosition: UInt32
-    private let count: UInt32
-    private let fc: FileCharacterPosition
+    private let textPosition: Int
+    private let count: Int
     private let papxInFkp: PapxInFkp
     
-    internal init(document: DocFile, textPosition: UInt32, count: UInt32, fc: FileCharacterPosition, papxInFkp: PapxInFkp) {
+    internal init(document: DocFile, textPosition: Int, count: Int, papxInFkp: PapxInFkp) {
         self.document = document
         self.textPosition = textPosition
         self.count = count
-        self.fc = fc
         self.papxInFkp = papxInFkp
     }
     
@@ -25,8 +23,14 @@ public struct Paragraph {
             return ""
         }
 
-        let startPosition = text.index(text.startIndex, offsetBy: Int(textPosition))
-        let endPosition = text.index(text.startIndex, offsetBy: Int(textPosition + count))
-        return String(text[startPosition..<endPosition])
+        /// Character positions count UTF-16 code units, so index the UTF-16 view.
+        let utf16 = text.utf16
+        guard textPosition >= 0, count >= 0, textPosition + count <= utf16.count else {
+            return ""
+        }
+
+        let start = utf16.index(utf16.startIndex, offsetBy: textPosition)
+        let end = utf16.index(start, offsetBy: count)
+        return String(decoding: utf16[start..<end], as: UTF16.self)
     }
 }

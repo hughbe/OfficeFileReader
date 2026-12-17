@@ -45,7 +45,7 @@ public struct RTFDateTimeMCAtom {
         self.position = try TextPosition(dataStream: &dataStream)
         
         /// format (128 bytes): A char2 that specifies the date and time format in RTF.
-        self.format = try dataStream.readString(count: 12, encoding: .utf16LittleEndian)!
+        self.format = try dataStream.readUTF16Text(count: 12)
         
         guard dataStream.position - startPosition == self.rh.recLen else {
             throw OfficeFileError.corrupted

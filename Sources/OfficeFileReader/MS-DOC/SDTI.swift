@@ -59,7 +59,7 @@ public struct SDTI {
         /// xszPlaceholder (variable): A null-terminated sequence of Unicode characters that specifies the text to show when the structured
         /// document tag that is denoted by this structured document tag bookmark is empty and XML tag characters themselves are not being
         /// shown.
-        self.xszPlaceholder = try dataStream.readString(count: Int(self.cbPlaceholder) - 2, encoding: .utf16LittleEndian)!
+        self.xszPlaceholder = try dataStream.readUTF16Text(count: Int(self.cbPlaceholder) - 2)
         let _: UInt16 = try dataStream.read(endianess: .littleEndian)
     }
 }

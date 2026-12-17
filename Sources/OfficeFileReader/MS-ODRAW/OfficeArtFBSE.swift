@@ -110,7 +110,7 @@ public struct OfficeArtFBSE {
         if self.cbName == 0 {
             self.nameData = ""
         } else {
-            self.nameData = try dataStream.readString(count: Int(self.cbName) - 2, encoding: .utf16LittleEndian)!
+            self.nameData = try dataStream.readUTF16Text(count: Int(self.cbName) - 2)
             if dataStream.position + 2 > dataStream.count {
                 throw OfficeFileError.corrupted
             }

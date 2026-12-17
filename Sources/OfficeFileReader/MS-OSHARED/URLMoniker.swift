@@ -30,7 +30,7 @@ public struct URLMoniker {
         
         /// url (variable): A null-terminated array of Unicode characters that specifies the URL. The number of characters in the array is determined
         /// by the position of the terminating NULL character.
-        self.url = try dataStream.readUnicodeString(endianess: .littleEndian)!
+        self.url = try dataStream.readNullTerminatedUTF16Text()
         
         if dataStream.position - startPosition == self.length {
             self.serialGUID = nil

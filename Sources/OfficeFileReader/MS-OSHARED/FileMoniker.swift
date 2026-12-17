@@ -36,7 +36,7 @@ public struct FileMoniker {
         
         /// ansiPath (variable): A null-terminated array of ANSI characters that specifies the file path. The number of characters in the array is
         /// specified by ansiLength.
-        self.ansiPath = try dataStream.readString(count: Int(self.ansiLength) - 1, encoding: .ascii)!
+        self.ansiPath = try dataStream.readANSIText(count: Int(self.ansiLength) - 1)
         
         /// endServer (2 bytes): An unsigned integer that specifies the number of Unicode characters used to specify the server portion of the
         /// path if the path is a UNC path (including the leading "\\"). If the path is not a UNC path, this field MUST equal 0xFFFF.
@@ -87,7 +87,7 @@ public struct FileMoniker {
         /// Unicode version of the file path specified in ansiPath and MUST include additional Unicode characters that cannot be completely
         /// specified in ANSI characters. The number of characters in this array is specified by cbUnicodePathBytes/2. This array MUST NOT
         /// include a terminating NULL character. This field exists if and only if cbUnicodePathSize is greater than zero.
-        self.unicodePath = try dataStream.readString(count: Int(self.cbUnicodePathBytes!), encoding: .utf16LittleEndian)!
+        self.unicodePath = try dataStream.readUTF16Text(count: Int(self.cbUnicodePathBytes!))
         
         if dataStream.position - startPosition != self.cbUnicodePathSize {
             throw OfficeFileError.corrupted

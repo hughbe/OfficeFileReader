@@ -88,9 +88,9 @@ public protocol STTBData {
 extension String: STTBData {
     public init(dataStream: inout DataStream, size: UInt16, extend: Bool) throws {
         if extend {
-            self = try dataStream.readString(count: Int(size) * 2, encoding: .utf16LittleEndian)!
+            self = try dataStream.readUTF16Text(count: Int(size) * 2)
         } else {
-            self = try dataStream.readString(count: Int(size), encoding: .ascii)!
+            self = try dataStream.readANSIText(count: Int(size))
         }
     }
 }

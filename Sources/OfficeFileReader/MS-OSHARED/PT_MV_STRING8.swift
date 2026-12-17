@@ -24,7 +24,7 @@ public struct PT_MV_STRING8 {
         for _ in 0..<self.count {
             /// PtypString8 0x001E, %z1E.00 Variable size; a string of multibyte characters in externally specified encoding with terminating null character
             /// (single 0 byte). PT_STRING8
-            data.append(try dataStream.readAsciiString()!)
+            data.append(try dataStream.readNullTerminatedANSIText())
         }
         
         self.data = data

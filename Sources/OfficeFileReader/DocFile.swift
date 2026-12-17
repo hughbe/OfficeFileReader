@@ -17,6 +17,7 @@ public class DocFile {
     public let compoundFile: CompoundFile
     public let wordDocumentStream: WordDocumentStream
     private let tableStreamData: Data
+    private var papxFkpCache: [Int: PapxFkp] = [:]
     
     public init(data: Data) throws {
         self.compoundFile = try CompoundFile(data: data)
@@ -62,100 +63,70 @@ public class DocFile {
         
         var dataStream = DataStream(wordDocumentStream.data)
         for (i, pcd) in clx.pcdt.plcPcd.aPcd.enumerated() {
-            let count = clx.pcdt.plcPcd.aCP[i + 1] - clx.pcdt.plcPcd.aCP[i]
-            let offset = clx.pcdt.plcPcd.aCP[i]
-            
-            let dataPosition: UInt32
-            if pcd.fc.fCompressed {
-                dataPosition = (pcd.fc.fc / 2) + offset / 2
-                if dataPosition > dataStream.count {
-                    throw OfficeFileError.corrupted
-                }
-                
-                // TODO: special characters
-                dataStream.position = Int(dataPosition)
-                text += try dataStream.readString(count: Int(count), encoding: .ascii)!
-            } else {
-                dataPosition = (pcd.fc.fc / 2) + offset
-                if dataPosition > dataStream.count {
-                    throw OfficeFileError.corrupted
-                }
-                
-                dataStream.position = Int(dataPosition)
-                text += try dataStream.readString(count: Int(count * 2), encoding: .utf16LittleEndian)!
+            /// [MS-DOC] 2.4.1 Retrieving Text: the text at character position PlcPcd.aCP[i] begins at offset FcCompressed.fc / 2
+            /// if the piece is compressed, and at offset FcCompressed.fc if it isn't.
+            let characterPosition = clx.pcdt.plcPcd.aCP[i]
+            guard i + 1 < clx.pcdt.plcPcd.aCP.count, clx.pcdt.plcPcd.aCP[i + 1] >= characterPosition else {
+                throw OfficeFileError.corrupted
             }
-            
+            let count = clx.pcdt.plcPcd.aCP[i + 1] - characterPosition
+            let dataPosition = pcd.fc.fCompressed ? pcd.fc.fc / 2 : pcd.fc.fc
+            guard Int(dataPosition) <= dataStream.count else {
+                throw OfficeFileError.corrupted
+            }
+
+            dataStream.position = Int(dataPosition)
+            if pcd.fc.fCompressed {
+                // TODO: special characters
+                text += try dataStream.readANSIText(count: Int(count))
+            } else {
+                text += try dataStream.readUTF16Text(count: Int(count) * 2)
+            }
+
             var prls: [Prl] = []
             try apply(clx: clx, pcd: pcd, to: &prls)
             let fc = FileCharacterPosition(
+                characterPosition: characterPosition,
                 dataPosition: dataPosition,
                 compressed: pcd.fc.fCompressed,
                 count: count,
                 prls: prls)
             fileCharacters.append(fc)
         }
-        
+
         return (text, fileCharacters)
     }()
     
+    /// The document's paragraphs in character position order, found with [MS-DOC] 2.4.2 Determining Paragraph Boundaries.
     public lazy var paragraphs: [Paragraph]? = try? {
-        guard let clx = self.clx, let plcBtePapx = self.plcfBtePapx else {
+        guard let clx = self.clx, let firstCP = clx.pcdt.plcPcd.aCP.first, let lastCP = clx.pcdt.plcPcd.aCP.last else {
             return nil
         }
-        
+
         var paragraphs: [Paragraph] = []
-        paragraphs.reserveCapacity(plcBtePapx.aPnBtePapx.count)
-        
-        var dataStream = DataStream(wordDocumentStream.data)
-        for (i, pnBtePapx) in plcBtePapx.aPnBtePapx.enumerated() {
-            let btePapxPosition = pnBtePapx.pn * 512
-            if btePapxPosition > dataStream.count {
+        var characterPosition = firstCP
+        while characterPosition < lastCP {
+            guard let end = try getParagraphEnd(clx: clx, characterPosition: characterPosition),
+                  end.offset >= characterPosition else {
+                break
+            }
+
+            let papxInFkpOffset = Int(end.papxFkpOffset) + 2 * Int(end.papxFkp.rgbx[end.index].bOffset)
+            if papxInFkpOffset > wordDocumentStream.data.count {
                 throw OfficeFileError.corrupted
             }
-            
-            dataStream.position = Int(btePapxPosition)
 
-            let papxFkp = try PapxFkp(dataStream: &dataStream)
-            for (j, bxPap) in papxFkp.rgbx.enumerated() {
-                var startFc = papxFkp.rgfc[j]
-                var endFc = papxFkp.rgfc[j + 1]
-                
-                guard let fc = characters?.positions.first(where: { !(endFc <= $0.dataPosition || $0.dataPosition + $0.dataCount < startFc) }) else {
-                    continue
-                }
-                
-                if startFc < fc.dataPosition {
-                    startFc = fc.dataPosition
-                }
-                if endFc > fc.dataPosition + fc.dataCount {
-                    endFc = fc.dataPosition + fc.dataCount
-                }
-                
-                var textPosition = (startFc - fc.dataPosition)
-                var count = endFc - startFc
-                if !fc.compressed {
-                    textPosition /= 2
-                    count /= 2
-                }
-
-                let papxInFkpPosition = btePapxPosition + 2 * UInt32(bxPap.bOffset)
-                if papxInFkpPosition > dataStream.count {
-                    throw OfficeFileError.corrupted
-                }
-                
-                dataStream.position = Int(papxInFkpPosition)
-                let papxInFkp = try PapxInFkp(dataStream: &dataStream)
-
-                let paragraph = Paragraph(
-                    document: self,
-                    textPosition: textPosition,
-                    count: count,
-                    fc: fc,
-                    papxInFkp: papxInFkp)
-                paragraphs.append(paragraph)
-            }
+            var dataStream = DataStream(wordDocumentStream.data)
+            dataStream.position = papxInFkpOffset
+            let papxInFkp = try PapxInFkp(dataStream: &dataStream)
+            paragraphs.append(Paragraph(
+                document: self,
+                textPosition: Int(characterPosition),
+                count: Int(end.offset - characterPosition) + 1,
+                papxInFkp: papxInFkp))
+            characterPosition = end.offset + 1
         }
-        
+
         return paragraphs
     }()
     
@@ -163,11 +134,11 @@ public class DocFile {
         if offset >= tableStreamData.count {
             throw OfficeFileError.corrupted
         }
-        if count > UInt32(tableStreamData.count) - count {
+        if Int(count) > tableStreamData.count - Int(offset) {
             throw OfficeFileError.corrupted
         }
         
-        return DataStream(tableStreamData[Int(offset)..<Int(offset + count)])
+        return DataStream(tableStreamData[Int(offset)..<Int(offset) + Int(count)])
     }
     
     public lazy var stshf: STSH? = try? {
@@ -1839,7 +1810,7 @@ public class DocFile {
             return nil
         }
         
-        return try dataStream.readString(count: Int(fibRgFcLcb2003.lcbCustomXForm), encoding: .utf16LittleEndian)!
+        return try dataStream.readUTF16Text(count: Int(fibRgFcLcb2003.lcbCustomXForm))
     }()
     
     public lazy var sttbfBkmkProt: SttbfBkmkProt? = try? {
@@ -1960,7 +1931,7 @@ public class DocFile {
             return nil
         }
 
-        if clx.pcdt.plcPcd.aCP.last! <= characterPosition {
+        guard i < clx.pcdt.plcPcd.aPcd.count, characterPosition < clx.pcdt.plcPcd.aCP[i + 1] else {
             return nil
         }
         
@@ -1990,19 +1961,19 @@ public class DocFile {
         /// character position PlcPcd.aCp[i].
         let pcd = clx.pcdt.plcPcd.aPcd[i]
         if !pcd.fc.fCompressed {
-            let offset = pcd.fc.fc + 2 * (characterPosition - clx.pcdt.plcPcd.aCP[i])
+            let offset = Int(pcd.fc.fc) + 2 * (Int(characterPosition) - Int(clx.pcdt.plcPcd.aCP[i]))
             if offset > wordDocumentStream.data.count {
                 throw OfficeFileError.corrupted
             }
             
-            return (i, offset)
+            return (i, UInt32(offset))
         } else {
-            let offset = (pcd.fc.fc / 2) + (characterPosition - clx.pcdt.plcPcd.aCP[i])
+            let offset = Int(pcd.fc.fc / 2) + (Int(characterPosition) - Int(clx.pcdt.plcPcd.aCP[i]))
             if offset > wordDocumentStream.data.count {
                 throw OfficeFileError.corrupted
             }
 
-            return (i, offset)
+            return (i, UInt32(offset))
         }
     }
     
@@ -2018,7 +1989,7 @@ public class DocFile {
         }
         
         let pcd = clx.pcdt.plcPcd.aPcd[i]
-        let length = Int(clx.pcdt.plcPcd.aCP[i + 1] - characterPosition)
+        let length = Int(clx.pcdt.plcPcd.aCP[i + 1]) - Int(characterPosition)
 
         var dataStream = DataStream(wordDocumentStream.data)
         dataStream.position = Int(offset)
@@ -2026,224 +1997,174 @@ public class DocFile {
             /// 5. If FcCompressed.fCompressed is zero, the character at position cp is a 16-bit Unicode character at offset
             /// FcCompressed.fc + 2(cp - PlcPcd.aCp[i]) in the WordDocument Stream. This is to say that the text at character position
             /// PlcPcd.aCP[i] begins at offset FcCompressed.fc in the WordDocument Stream and each character occupies two bytes.
-            return try dataStream.readString(count: length, encoding: .utf16LittleEndian)
+            return try dataStream.readUTF16Text(count: length * 2)
         } else {
             /// 6. If FcCompressed.fCompressed is 1, the character at position cp is an 8-bit ANSI character at offset
             /// (FcCompressed.fc / 2) + (cp - PlcPcd.aCp[i]) in the WordDocument Stream, unless it is one of the special values in the table
             /// defined in the description of FcCompressed.fc. This is to say that the text at character position PlcPcd.aCP[i] begins at offset
             /// FcCompressed.fc / 2 in the WordDocument Stream and each character occupies one byte.
-            return try dataStream.readString(count: length, encoding: .ascii)
+            return try dataStream.readANSIText(count: length)
         }
     }
     
+    /// [MS-DOC] 2.4.2 Determining Paragraph Boundaries
+    /// Returns the character position of the first character in the paragraph that contains `characterPosition`, or nil if
+    /// the position isn't valid.
     public func getParagraphStart(containing characterPosition: CP) throws -> CP? {
-        /// [MS-OXPROPS] 2.4.2 Determining Paragraph Boundaries
-        /// This section specifies how to find the beginning and end character positions of the paragraph that contains a given character position.
-        /// The character at the end character position of a paragraph MUST be a paragraph mark, an end-of-section character, a cell mark, or
-        /// a TTP mark (See Overview of Tables). Negative character positions are not valid.
-        /// To find the character position of the first character in the paragraph that contains a given character position cp:
-        guard let clx = self.clx else {
+        /// 1. Follow the algorithm from Retrieving Text up to and including step 3 to find i.
+        guard let clx = self.clx,
+              let plcBtePapx = self.plcfBtePapx,
+              let fcLastBte = plcBtePapx.aFC.last,
+              var i = getIndex(clx: clx, characterPosition: characterPosition) else {
             return nil
         }
-        
-        /// 1. Follow the algorithm from Retrieving Text up to and including step 3 to find i. Also remember the FibRgFcLcb97 and PlcPcd found
-        /// in step 1 of Retrieving Text. If the algorithm from Retrieving Text specifies that cp is invalid, leave the algorithm.
-        guard var i = getIndex(clx: clx, characterPosition: characterPosition) else {
-            return nil
-        }
-        
-        /// 2. Let pcd be PlcPcd.aPcd[i].
-        var characterPosition = characterPosition
+
+        let aCP = clx.pcdt.plcPcd.aCP
+        var cp = Int(characterPosition)
         while true {
+            /// 2. Let pcd be PlcPcd.aPcd[i].
             let pcd = clx.pcdt.plcPcd.aPcd[i]
-            
-            /// 3. Let fcPcd be Pcd.fc.fc. Let fc be fcPcd + 2(cp – PlcPcd.aCp[i]). If Pcd.fc.fCompressed is one, set fc to fc / 2, and set
-            /// fcPcd to fcPcd/2.
-            var fcPcd = pcd.fc.fc
-            var fc = fcPcd + 2 * (characterPosition - clx.pcdt.plcPcd.aCP[i])
+
+            /// 3. Let fcPcd be Pcd.fc.fc. Let fc be fcPcd + 2(cp – PlcPcd.aCp[i]). If Pcd.fc.fCompressed is one, set fc to fc / 2,
+            /// and set fcPcd to fcPcd/2.
+            var fcPcd = Int(pcd.fc.fc)
+            var fc = fcPcd + 2 * (cp - Int(aCP[i]))
             if pcd.fc.fCompressed {
                 fc /= 2
                 fcPcd /= 2
             }
-            
-            /// 4. Read a PlcBtePapx at offset FibRgFcLcb97.fcPlcfBtePapx in the Table Stream, and of size
-            /// FibRgFcLcb97.lcbPlcfBtePapx.
-            /// Let fcLast be the last element of plcbtePapx.aFc. If fcLast is less than or equal to fc, examine fcPcd.
-            /// If fcLast is less than fcPcd, go to step 8. Otherwise, set fc to fcLast. If Pcd.fc.fCompressed is one, set fcLast to fcLast / 2.
-            /// Set fcFirst to fcLast and go to step 7.
-            guard let plcBtePapx = plcfBtePapx, var fcLast = plcBtePapx.aFC.last else {
-                return nil
-            }
-            
-            if fcLast <= fc {
-                if fcLast < fcPcd {
-                    /// 8. If PlcPcd.aCp[i] is 0, then the first character of the paragraph is at character position 0. Leave the algorithm.
-                    if clx.pcdt.plcPcd.aCP[i] == 0 {
-                        return 0
-                    }
-                    
-                    /// 9. Set cp to PlcPcd.aCp[i]. Set i to i - 1. Go to step 2.
-                    characterPosition = clx.pcdt.plcPcd.aCP[i]
-                    i -= 1
-                    continue
-                } else {
-                    fc = fcLast
-                }
 
-                if pcd.fc.fCompressed {
-                    fcLast = fcLast / 2
+            var fcFirst: Int?
+            if Int(fcLastBte) <= fc {
+                /// 4. If fcLast is less than or equal to fc, examine fcPcd. If fcLast is less than fcPcd, go to step 8. Otherwise, set
+                /// fc to fcLast. If Pcd.fc.fCompressed is one, set fcLast to fcLast / 2. Set fcFirst to fcLast and go to step 7.
+                if Int(fcLastBte) >= fcPcd {
+                    fcFirst = pcd.fc.fCompressed ? Int(fcLastBte) / 2 : Int(fcLastBte)
                 }
-                
-                let fcFirst = fcLast
-                
-                /// 7. If fcFirst is greater than fcPcd, then let dfc be (fcFirst – fcPcd). If Pcd.fc.fCompressed is zero, then set dfc to dfc / 2.
-                /// The first character of the paragraph is at character position PlcPcd.aCp[i] + dfc. Leave the algorithm.
-                if fcFirst > fcPcd {
-                    var dfc = fcFirst - fcPcd
-                    if !pcd.fc.fCompressed {
-                        dfc /= 2
-                    }
-                    
-                    return clx.pcdt.plcPcd.aCP[i] + dfc
+            } else {
+                /// 5. Find the largest j such that plcbtePapx.aFc[j] ≤ fc. Read a PapxFkp at offset aPnBtePapx[j].pn *512 in the
+                /// WordDocument Stream.
+                guard let j = plcBtePapx.aFC.lastIndex(where: { Int($0) <= fc }), j < plcBtePapx.aPnBtePapx.count else {
+                    return nil
                 }
-                    
-                /// 8. If PlcPcd.aCp[i] is 0, then the first character of the paragraph is at character position 0. Leave the algorithm.
-                if clx.pcdt.plcPcd.aCP[i] == 0 {
-                    return 0
+                let (papxFkp, _) = try readPapxFkp(pn: plcBtePapx.aPnBtePapx[j].pn)
+
+                /// 6. Find the largest k such that PapxFkp.rgfc[k] ≤ fc. If the last element of PapxFkp.rgfc is less than or equal to
+                /// fc, then cp is outside the range of character positions in this document, and is not valid. Let fcFirst be
+                /// PapxFkp.rgfc[k].
+                guard let k = papxFkp.rgfc.lastIndex(where: { Int($0) <= fc }), k + 1 < papxFkp.rgfc.count else {
+                    return nil
                 }
-                
-                /// 9. Set cp to PlcPcd.aCp[i]. Set i to i - 1. Go to step 2.
-                characterPosition = clx.pcdt.plcPcd.aCP[i]
-                i -= 1
-                continue
+                fcFirst = Int(papxFkp.rgfc[k])
             }
-            
-            
-            /// 5. Find the largest j such that plcbtePapx.aFc[j] ≤ fc. Read a PapxFkp at offset aPnBtePapx[j].pn *512 in the WordDocument
-            /// Stream.
-            guard let j = plcBtePapx.aFC.lastIndex(where: { $0 <= fc }) else {
-                return nil
-            }
-            
-            var papxFkpDataStream = DataStream(wordDocumentStream.data)
-            let papxFkpOffset = plcBtePapx.aPnBtePapx[j].pn * 512
-            if papxFkpOffset > papxFkpDataStream.count {
-                throw OfficeFileError.corrupted
-            }
-            
-            papxFkpDataStream.position = Int(papxFkpOffset)
-            let papxFkp = try PapxFkp(dataStream: &papxFkpDataStream)
-            
-            /// 6. Find the largest k such that PapxFkp.rgfc[k] ≤ fc. If the last element of PapxFkp.rgfc is less than or equal to fc, then cp is outside
-            /// the range of character positions in this document, and is not valid. Let fcFirst be PapxFkp.rgfc[k].
-            guard let k = papxFkp.rgfc.lastIndex(where: { $0 <= fc }) else {
-                return nil
-            }
-            
-            let fcFirst = papxFkp.rgfc[k]
-            
-            /// 7. If fcFirst is greater than fcPcd, then let dfc be (fcFirst – fcPcd). If Pcd.fc.fCompressed is zero, then set dfc to dfc / 2. The first
-            /// character of the paragraph is at character position PlcPcd.aCp[i] + dfc. Leave the algorithm.
-            if fcFirst > fcPcd {
+
+            /// 7. If fcFirst is greater than fcPcd, then let dfc be (fcFirst – fcPcd). If Pcd.fc.fCompressed is zero, then set dfc to
+            /// dfc / 2. The first character of the paragraph is at character position PlcPcd.aCp[i] + dfc.
+            if let fcFirst, fcFirst > fcPcd {
                 var dfc = fcFirst - fcPcd
                 if !pcd.fc.fCompressed {
                     dfc /= 2
                 }
-                
-                return clx.pcdt.plcPcd.aCP[i] + dfc
+                return CP(Int(aCP[i]) + dfc)
             }
-            
-            /// 8. If PlcPcd.aCp[i] is 0, then the first character of the paragraph is at character position 0. Leave the algorithm.
-            if clx.pcdt.plcPcd.aCP[i] == 0 {
+
+            /// 8. If PlcPcd.aCp[i] is 0, then the first character of the paragraph is at character position 0.
+            if aCP[i] == 0 {
                 return 0
             }
-            
+            guard i > 0 else {
+                return nil
+            }
+
             /// 9. Set cp to PlcPcd.aCp[i]. Set i to i - 1. Go to step 2.
-            characterPosition = clx.pcdt.plcPcd.aCP[i]
+            cp = Int(aCP[i])
             i -= 1
         }
     }
-    
+
+    /// Reads the PapxFkp at aPnBtePapx[j].pn * 512 in the WordDocument stream, and returns it with its offset.
+    private func readPapxFkp(pn: UInt32) throws -> (papxFkp: PapxFkp, offset: Int) {
+        let offset = Int(pn) * 512
+        if offset > wordDocumentStream.data.count {
+            throw OfficeFileError.corrupted
+        }
+        if let papxFkp = papxFkpCache[offset] {
+            return (papxFkp, offset)
+        }
+
+        var dataStream = DataStream(wordDocumentStream.data)
+        dataStream.position = offset
+        let papxFkp = try PapxFkp(dataStream: &dataStream)
+        papxFkpCache[offset] = papxFkp
+        return (papxFkp, offset)
+    }
+
     private func getParagraphEnd(clx: Clx, characterPosition: CP) throws
     -> (pcd: Pcd, papxFkp: PapxFkp, papxFkpOffset: UInt32, index: Int, offset: CP)? {
-        /// [MS-OXPROPS] 2.4.2 Determining Paragraph Boundaries
-        /// This section specifies how to find the beginning and end character positions of the paragraph that contains a given character position.
-        /// The character at the end character position of a paragraph MUST be a paragraph mark, an end-of-section character, a cell mark, or
-        /// a TTP mark (See Overview of Tables). Negative character positions are not valid.
+        /// [MS-DOC] 2.4.2 Determining Paragraph Boundaries
         /// To find the character position of the last character in the paragraph that contains a given character position cp:
-        guard let clx = self.clx else {
-            return nil
-        }
-        
-        /// 1. Follow the algorithm from Retrieving Text up to and including step 3 to find i. Also remember the FibRgFcLcb97, and PlcPcd found
-        /// in step 1 of Retrieving Text. If the algorithm from Retrieving Text specifies that cp is invalid, leave the algorithm.
-        guard var i = getIndex(clx: clx, characterPosition: characterPosition) else {
+        /// 1. Follow the algorithm from Retrieving Text up to and including step 3 to find i.
+        guard let plcBtePapx = self.plcfBtePapx,
+              let fcLastBte = plcBtePapx.aFC.last,
+              var i = getIndex(clx: clx, characterPosition: characterPosition) else {
             return nil
         }
 
-        /// 2. Let pcd be PlcPcd.aPcd[i].
-        var characterPosition = characterPosition
-        while true {
+        let aCP = clx.pcdt.plcPcd.aCP
+        var cp = Int(characterPosition)
+        while i < clx.pcdt.plcPcd.aPcd.count && i + 1 < aCP.count {
+            /// 2. Let pcd be PlcPcd.aPcd[i].
             let pcd = clx.pcdt.plcPcd.aPcd[i]
-            
-            /// 3. Let fcPcd be Pcd.fc.fc. Let fc be fcPcd + 2(cp – PlcPcd.aCp[i]). Let fcMac be fcPcd + 2(PlcPcd.aCp[i+1] - PlcPcd.aCp[i]).
-            /// If Pcd.fc.fCompressed is one, set fc to fc/2, set fcPcd to fcPcd /2 and set fcMac to fcMac/2.
-            var fcPcd = pcd.fc.fc
-            var fc = fcPcd + 2 * (characterPosition - clx.pcdt.plcPcd.aCP[i])
-            var fcMac = fcPcd + 2 * (clx.pcdt.plcPcd.aCP[i + 1] - clx.pcdt.plcPcd.aCP[i])
+
+            /// 3. Let fcPcd be Pcd.fc.fc. Let fc be fcPcd + 2(cp – PlcPcd.aCp[i]). Let fcMac be fcPcd + 2(PlcPcd.aCp[i+1] -
+            /// PlcPcd.aCp[i]). If Pcd.fc.fCompressed is one, set fc to fc/2, set fcPcd to fcPcd /2 and set fcMac to fcMac/2.
+            var fcPcd = Int(pcd.fc.fc)
+            var fc = fcPcd + 2 * (cp - Int(aCP[i]))
+            var fcMac = fcPcd + 2 * (Int(aCP[i + 1]) - Int(aCP[i]))
             if pcd.fc.fCompressed {
                 fc /= 2
                 fcPcd /= 2
                 fcMac /= 2
             }
-            
-            /// 4. Read a PlcBtePapx at offset FibRgFcLcb97.fcPlcfBtePapx in the Table Stream, and of size FibRgFcLcb97.lcbPlcfBtePapx.
-            /// Then find the largest j such that plcbtePapx.aFc[j] ≤ fc. If the last element of plcbtePapx.aFc is less than or equal to fc, then
-            /// go to step 7. Read a PapxFkp at offset aPnBtePapx[j].pn *512 in the WordDocument Stream.
-            guard let plcBtePapx = self.plcfBtePapx else {
-                return nil
-            }
-            
-            guard let j = plcBtePapx.aFC.lastIndex(where: { $0 <= fc }) else {
-                characterPosition = clx.pcdt.plcPcd.aCP[i + 1]
-                i = i + 1
-                continue
-            }
-            
-            var papxFkpDataStream = DataStream(wordDocumentStream.data)
-            let papxFkpOffset = plcBtePapx.aPnBtePapx[j].pn * 512
-            if papxFkpOffset > papxFkpDataStream.count {
-                throw OfficeFileError.corrupted
-            }
-            
-            papxFkpDataStream.position = Int(papxFkpOffset)
-            let papxFkp = try PapxFkp(dataStream: &papxFkpDataStream)
-            
-            /// 5. Find largest k such that PapxFkp.rgfc[k] ≤ fc. If the last element of PapxFkp.rgfc is less than or equal to fc, then cp is
-            /// outside the range of character positions in this document, and is not valid. Let fcLim be PapxFkp.rgfc[k+1].
-            guard let k = papxFkp.rgfc.lastIndex(where: { $0 <= fc }) else {
-                return nil
-            }
-            
-            let fcLim = papxFkp.rgfc[k + 1]
-            
-            /// 6. If fcLim ≤ fcMac, then let dfc be (fcLim – fcPcd). If Pcd.fc.fCompressed is zero, then set dfc to dfc / 2. The last character
-            /// of the paragraph is at character position PlcPcd.aCp[i] + dfc – 1. Leave the algorithm.
-            if fcLim <= fcMac {
-                var dfc = fcLim - fcPcd
-                if !pcd.fc.fCompressed {
-                    dfc /= 2
+
+            /// 4. Find the largest j such that plcbtePapx.aFc[j] ≤ fc. If the last element of plcbtePapx.aFc is less than or equal
+            /// to fc, then go to step 7. Read a PapxFkp at offset aPnBtePapx[j].pn *512 in the WordDocument Stream.
+            if Int(fcLastBte) > fc,
+               let j = plcBtePapx.aFC.lastIndex(where: { Int($0) <= fc }),
+               j < plcBtePapx.aPnBtePapx.count {
+                let (papxFkp, papxFkpOffset) = try readPapxFkp(pn: plcBtePapx.aPnBtePapx[j].pn)
+
+                /// 5. Find largest k such that PapxFkp.rgfc[k] ≤ fc. If the last element of PapxFkp.rgfc is less than or equal to fc,
+                /// then cp is outside the range of character positions in this document, and is not valid. Let fcLim be
+                /// PapxFkp.rgfc[k+1].
+                guard let k = papxFkp.rgfc.lastIndex(where: { Int($0) <= fc }), k + 1 < papxFkp.rgfc.count else {
+                    return nil
                 }
-                
-                let result = clx.pcdt.plcPcd.aCP[i] + dfc - 1
-                return (pcd, papxFkp, papxFkpOffset, k, result)
+                let fcLim = Int(papxFkp.rgfc[k + 1])
+
+                /// 6. If fcLim ≤ fcMac, then let dfc be (fcLim – fcPcd). If Pcd.fc.fCompressed is zero, then set dfc to dfc / 2. The
+                /// last character of the paragraph is at character position PlcPcd.aCp[i] + dfc – 1.
+                if fcLim <= fcMac {
+                    guard fcLim > fcPcd else {
+                        return nil
+                    }
+                    var dfc = fcLim - fcPcd
+                    if !pcd.fc.fCompressed {
+                        dfc /= 2
+                    }
+                    let result = CP(Int(aCP[i]) + dfc - 1)
+                    return (pcd, papxFkp, UInt32(papxFkpOffset), k, result)
+                }
             }
-            
+
             /// 7. Set cp to PlcPcd.aCp[i+1]. Set i to i + 1. Go to step 2.
-            characterPosition = clx.pcdt.plcPcd.aCP[i + 1]
-            i = i + 1
+            cp = Int(aCP[i + 1])
+            i += 1
         }
+
+        return nil
     }
+
     
     public func getParagraphEnd(containing characterPosition: CP) throws -> CP? {
         guard let clx = clx else {
