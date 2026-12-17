@@ -10,12 +10,12 @@ import DataStream
 /// [MS-DOC] 2.9.230 RmdThreading
 /// The RmdThreading structure specifies data about e-mail messages and their authors.
 public struct RmdThreading {
-    public let sttbMessage: STTB<String>
-    public let sttbStyle: STTB<String>
-    public let sttbAuthorAttrib: STTB<String>
-    public let sttbAuthorValue: STTB<String>
-    public let sttbMessageAttrib: STTB<String>
-    public let sttbMessageValue: STTB<String>
+    public let sttbMessage: STTB<ANSIOrUnicodeString>
+    public let sttbStyle: STTB<ANSIOrUnicodeString>
+    public let sttbAuthorAttrib: STTB<ANSIOrUnicodeString>
+    public let sttbAuthorValue: STTB<ANSIOrUnicodeString>
+    public let sttbMessageAttrib: STTB<ANSIOrUnicodeString>
+    public let sttbMessageValue: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// SttbMessage (variable): An STTB where each string specifies the message identifier for the corresponding author in the parallel SttbfRMark.

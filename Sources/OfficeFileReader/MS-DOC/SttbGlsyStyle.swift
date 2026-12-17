@@ -12,7 +12,7 @@ import DataStream
 /// items that are defined in the parallel SttbfGlsy. The extra data that is appended to each string in this STTB is an unsigned 8-bit integer that specifies
 /// how many items use the style indicated by the string and that MUST be less than or equal to 0x32.
 public struct SttbGlsyStyle {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbfGlsyStyle structure is an STTB with the following additional restrictions on its field values:

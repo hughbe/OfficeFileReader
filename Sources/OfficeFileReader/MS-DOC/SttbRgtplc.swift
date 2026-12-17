@@ -17,7 +17,7 @@ import DataStream
 /// case, the cchData of that string in the following table can be zero.
 /// There is no extra data appended to the strings of this STTB.
 public struct SttbRgtplc {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbRgtplc structure is an STTB with the following additional restrictions on its field values:

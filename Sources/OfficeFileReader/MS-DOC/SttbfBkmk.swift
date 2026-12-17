@@ -14,7 +14,7 @@ import DataStream
 /// in this table MUST be greater than 0 and less than 40 characters in length. The strings in this table MUST be unique, and there MUST NOT be more than
 /// 0x3FFB of them.
 public struct SttbfBkmk {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbfBkmk structure is an STTB structure with the following additional restrictions on its field values:

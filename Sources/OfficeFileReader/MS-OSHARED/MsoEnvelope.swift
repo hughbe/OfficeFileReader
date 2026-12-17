@@ -15,15 +15,15 @@ public struct MsoEnvelope {
     public let flagStatus: UInt32
     public let replyTime: Int32
     public let requestStrSize: UInt16
-    public let requestStr: String
+    public let requestStr: ANSIOrUnicodeString
     public let sentRepresentingEntryIdSize: UInt16
     public let sentRepresentingEntryId: [UInt8]
     public let sentRepresentingNameSize: UInt16
-    public let sentRepresentingName: String
+    public let sentRepresentingName: ANSIOrUnicodeString
     public let inetAcctStampSize: UInt16
-    public let inetAcctStamp: String
+    public let inetAcctStamp: ANSIOrUnicodeString
     public let inetAcctNameSize: UInt16
-    public let inetAcctName: String
+    public let inetAcctName: ANSIOrUnicodeString
     public let expiryTime: Int32
     public let deferredDeliveryTime: Int32
     public let deleteAfterSubmit: UInt32
@@ -31,13 +31,13 @@ public struct MsoEnvelope {
     public let originatorDeliveryReportRequested: UInt32
     public let readReceiptRequested: UInt32
     public let categoriesStrSize: UInt16
-    public let categoriesStr: String
+    public let categoriesStr: ANSIOrUnicodeString
     public let sensitivity: UInt32
     public let importance: UInt32
     public let subjectSize: UInt16
-    public let subject: String
+    public let subject: ANSIOrUnicodeString
     public let votingOptionsSize: UInt32
-    public let votingOptions: String
+    public let votingOptions: ANSIString
     public let replyRecipients: EnvRecipientCollection
     public let contactLinkRecipients: EnvRecipientCollection?
     public let recipients: EnvRecipientCollection
@@ -75,9 +75,9 @@ public struct MsoEnvelope {
         /// Response Necessary", this string contains "No Response Necessary". If Ver is 6, this is an ANSI character set array. If Ver is 8, this is a
         /// Unicode character array.
         if self.ver == 6 {
-            self.requestStr = try dataStream.readANSIText(count: Int(self.requestStrSize))
+            self.requestStr = .ansi(try dataStream.readANSIString(count: Int(self.requestStrSize)))
         } else {
-            self.requestStr = try dataStream.readUTF16Text(count: Int(self.requestStrSize) * 2)
+            self.requestStr = .unicode(try dataStream.readUTF16Text(count: Int(self.requestStrSize) * 2))
         }
         
         /// SentRepresentingEntryIdSize (4 bytes): An unsigned integer that contains the size, in bytes, of SentRepresentingEntryId.
@@ -92,9 +92,9 @@ public struct MsoEnvelope {
         /// SentRepresentingName (variable): A character array that specifies the PR_SENT_REPRESENTING_NAME as specified in [MS-OXPROPS].
         /// If Ver is 6, this is an ANSI character set array. If Ver is 8, this is a Unicode character array.
         if self.ver == 6 {
-            self.sentRepresentingName = try dataStream.readANSIText(count: Int(self.sentRepresentingNameSize))
+            self.sentRepresentingName = .ansi(try dataStream.readANSIString(count: Int(self.sentRepresentingNameSize)))
         } else {
-            self.sentRepresentingName = try dataStream.readUTF16Text(count: Int(self.sentRepresentingNameSize) * 2)
+            self.sentRepresentingName = .unicode(try dataStream.readUTF16Text(count: Int(self.sentRepresentingNameSize) * 2))
         }
         
         /// InetAcctStampSize (2 bytes): An unsigned integer that contains the size, in characters, of InetAcctStamp.
@@ -103,9 +103,9 @@ public struct MsoEnvelope {
         /// InetAcctStamp (variable): A character array that specifies the dispidInetAcctStamp as specified in [MS-OXPROPS]. If Ver is 6, this is an ANSI
         /// character set array. If Ver is 8, this is a Unicode character array.
         if self.ver == 6 {
-            self.inetAcctStamp = try dataStream.readANSIText(count: Int(self.inetAcctStampSize))
+            self.inetAcctStamp = .ansi(try dataStream.readANSIString(count: Int(self.inetAcctStampSize)))
         } else {
-            self.inetAcctStamp = try dataStream.readUTF16Text(count: Int(self.inetAcctStampSize) * 2)
+            self.inetAcctStamp = .unicode(try dataStream.readUTF16Text(count: Int(self.inetAcctStampSize) * 2))
         }
         
         /// InetAcctNameSize (2 bytes): An unsigned integer that contains the size, in characters, of InetAcctName.
@@ -114,9 +114,9 @@ public struct MsoEnvelope {
         /// InetAcctName (variable): A character array that contains the dispidInetAcctName as specified in [MS-OXPROPS]. If Ver is 6, this is an ANSI
         /// character set array. If Ver is 8, this is a Unicode character array.
         if self.ver == 6 {
-            self.inetAcctName = try dataStream.readANSIText(count: Int(self.inetAcctNameSize))
+            self.inetAcctName = .ansi(try dataStream.readANSIString(count: Int(self.inetAcctNameSize)))
         } else {
-            self.inetAcctName = try dataStream.readUTF16Text(count: Int(self.inetAcctNameSize) * 2)
+            self.inetAcctName = .unicode(try dataStream.readUTF16Text(count: Int(self.inetAcctNameSize) * 2))
         }
         
         /// ExpiryTime (4 bytes): A signed integer that specifies the time this email message expires. The time is represented as the number of minutes
@@ -157,9 +157,9 @@ public struct MsoEnvelope {
         /// CategoriesStr (variable): A character array that contains the category for this email message. For example, "Business" or "Favorites". If Ver is 6,
         /// this is an ANSI character set array. If Ver is 8, this is a Unicode character array.
         if self.ver == 6 {
-            self.categoriesStr = try dataStream.readANSIText(count: Int(self.categoriesStrSize))
+            self.categoriesStr = .ansi(try dataStream.readANSIString(count: Int(self.categoriesStrSize)))
         } else {
-            self.categoriesStr = try dataStream.readUTF16Text(count: Int(self.categoriesStrSize) * 2)
+            self.categoriesStr = .unicode(try dataStream.readUTF16Text(count: Int(self.categoriesStrSize) * 2))
         }
         
         /// Sensitivity (4 bytes): An unsigned integer that specifies the sensitivity of the email message. Values are zero for Normal, 1 for Personal, 2 for
@@ -176,16 +176,16 @@ public struct MsoEnvelope {
         /// Subject (variable): A character array that contains the subject of the email message. If Ver is 6, this is an ANSI character set array. If Ver is 8,
         /// this is a Unicode character array.
         if self.ver == 6 {
-            self.subject = try dataStream.readANSIText(count: Int(self.subjectSize))
+            self.subject = .ansi(try dataStream.readANSIString(count: Int(self.subjectSize)))
         } else {
-            self.subject = try dataStream.readUTF16Text(count: Int(self.subjectSize) * 2)
+            self.subject = .unicode(try dataStream.readUTF16Text(count: Int(self.subjectSize) * 2))
         }
         
         /// VotingOptionsSize (2 bytes): An unsigned integer that contains the size, in characters, of the VotingOptions.
         self.votingOptionsSize = try dataStream.read(endianess: .littleEndian)
         
         /// VotingOptions (variable): An ANSI character array that contains the voting option choices separated by a semicolon. For example, "Yes;No;Maybe".
-        self.votingOptions = try dataStream.readANSIText(count: Int(self.votingOptionsSize))
+        self.votingOptions = try dataStream.readANSIString(count: Int(self.votingOptionsSize))
         
         /// ReplyRecipients (variable): An EnvRecipientCollection (section 2.3.8.3) that contains the recipients of replies to this email message.
         self.replyRecipients = try EnvRecipientCollection(dataStream: &dataStream)

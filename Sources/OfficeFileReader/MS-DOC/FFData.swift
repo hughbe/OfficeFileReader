@@ -22,7 +22,7 @@ public struct FFData {
     public let xstzStatText: Xstz
     public let xstzEntryMcr: Xstz
     public let xstzExitMcr: Xstz
-    public let hsttbDropList: STTB<String>?
+    public let hsttbDropList: STTB<ANSIOrUnicodeString>?
     
     public init(dataStream: inout DataStream) throws {
         /// version (4 bytes): An unsigned integer that MUST be 0xFFFFFFFF.
@@ -133,7 +133,7 @@ public struct FFData {
         /// hsttbDropList (variable): An optional STTB that specifies the entries in the dropdown list box. This MUST exist if and only if bits.iType
         /// is iTypeDrop (2). The entries are Unicode strings and do not have extra data. This MUST NOT exceed 25 elements.
         if self.bits.iType == .drop {
-            let hsttbDropList: STTB<String> = try STTB(dataStream: &dataStream)
+            let hsttbDropList: STTB<ANSIOrUnicodeString> = try STTB(dataStream: &dataStream)
             if hsttbDropList.cData > 25 {
                 throw OfficeFileError.corrupted
             }

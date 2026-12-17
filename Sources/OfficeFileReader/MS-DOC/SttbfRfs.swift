@@ -11,7 +11,7 @@ import DataStream
 /// The SttbfRfs structure is an STTB structure that contains the strings for a mail merge. This structure SHOULD<246> contain 5 strings, and MUST contain
 /// at least 4 strings, as shown in the following table. There is no extra data appended to the strings of this STTB.
 public struct SttbfRfs {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbfRfs structure is an STTB structure that has the following additional restrictions on its field values:

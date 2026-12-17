@@ -10,7 +10,7 @@ import DataStream
 /// [MS-DOC] 2.9.298 StwUser
 /// The StwUser structure specifies the names and values of the user-defined variables that are stored in the document.
 public struct StwUser {
-    public let sttbNames: STTB<String>
+    public let sttbNames: STTB<ANSIOrUnicodeString>
     public let rgxchValues: [Xst]
     
     public init(dataStream: inout DataStream) throws {

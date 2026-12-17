@@ -13,7 +13,7 @@ import DataStream
 /// to them—in other words, it is equivalent to an SttbfBkmk. The strings of this table are not null-terminated. In a document, the number of repair bookmarks
 /// MUST NOT exceed 0x7FF0.
 public struct SttbfBkmkBPRepairs {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbfBkmkBPRepairs structure is an STTB structure with the following additional restrictions on its field values:

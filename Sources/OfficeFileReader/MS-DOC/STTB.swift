@@ -85,12 +85,3 @@ public protocol STTBData {
     init(dataStream: inout DataStream, size: UInt16, extend: Bool) throws
 }
 
-extension String: STTBData {
-    public init(dataStream: inout DataStream, size: UInt16, extend: Bool) throws {
-        if extend {
-            self = try dataStream.readUTF16Text(count: Int(size) * 2)
-        } else {
-            self = try dataStream.readANSIText(count: Int(size))
-        }
-    }
-}

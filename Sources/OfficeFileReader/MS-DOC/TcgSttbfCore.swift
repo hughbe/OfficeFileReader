@@ -12,7 +12,7 @@ import DataStream
 /// This is an extended STTB structure, which means that its cchData fields are 2 bytes in size. The extra data that is appended to each string of this STTB is
 /// an unsigned 16-bit integer that specifies the number of references that other structures have to that string.
 public struct TcgSttbfCore {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         self.sttb = try STTB(dataStream: &dataStream)

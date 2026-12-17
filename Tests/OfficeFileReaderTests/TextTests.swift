@@ -176,4 +176,41 @@ final class TextTests: XCTestCase {
         let atom = try TextBytesAtom(dataStream: &dataStream)
         XCTAssertEqual("c\u{E9}\u{93}", atom.text)
     }
+
+    func testANSIOrUnicodeString() throws {
+        let ansi = ANSIOrUnicodeString.ansi(ANSIString(bytes: [0xCF, 0xF0, 0xE8]))
+        XCTAssertEqual("\u{CF}\u{F0}\u{E8}", ansi.string)
+        XCTAssertEqual("При", ansi.string(codePage: 1251))
+        let unicode = ANSIOrUnicodeString.unicode("При")
+        XCTAssertEqual("При", unicode.string)
+        XCTAssertEqual("При", unicode.string(codePage: 1252))
+        XCTAssertEqual("При", unicode.description)
+    }
+
+    func testSTTB() throws {
+        // Extended: 0xFFFF, a 16-bit cData, cbExtra, then 16-bit character counts and UTF-16 strings.
+        var dataStream = DataStream(Data([0xFF, 0xFF, 0x01, 0x00, 0x00, 0x00, 0x02, 0x00, 0x1F, 0x04, 0x40, 0x04]))
+        let extended: STTB<ANSIOrUnicodeString> = try STTB(dataStream: &dataStream)
+        XCTAssertEqual([.unicode("Пр")], extended.data)
+        XCTAssertEqual(0, dataStream.remainingCount)
+
+        // Not extended: a 16-bit cData, cbExtra, then 8-bit character counts and 8-bit strings.
+        dataStream = DataStream(Data([0x01, 0x00, 0x00, 0x00, 0x02, 0xCF, 0xF0]))
+        let notExtended: STTB<ANSIOrUnicodeString> = try STTB(dataStream: &dataStream)
+        XCTAssertEqual([.ansi(ANSIString(bytes: [0xCF, 0xF0]))], notExtended.data)
+        XCTAssertEqual("Пр", notExtended.data[0].string(codePage: 1251))
+        XCTAssertEqual(0, dataStream.remainingCount)
+    }
+
+    func testPBString() throws {
+        // cch is 2 with fAnsiString set, then 8-bit text and a null terminator.
+        var dataStream = DataStream(Data([0x02, 0x80, 0xCF, 0xF0, 0x00]))
+        XCTAssertEqual(.ansi(ANSIString(bytes: [0xCF, 0xF0])), try PBString(dataStream: &dataStream).rgxch)
+        XCTAssertEqual(0, dataStream.remainingCount)
+
+        // cch is 2 with fAnsiString clear, then UTF-16 text and a null terminator.
+        dataStream = DataStream(Data([0x02, 0x00, 0x1F, 0x04, 0x40, 0x04, 0x00, 0x00]))
+        XCTAssertEqual(.unicode("Пр"), try PBString(dataStream: &dataStream).rgxch)
+        XCTAssertEqual(0, dataStream.remainingCount)
+    }
 }

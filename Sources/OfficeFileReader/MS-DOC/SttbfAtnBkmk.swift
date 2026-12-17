@@ -12,7 +12,7 @@ import DataStream
 /// strings, it is an extended STTB, meaning that its cchData field size is two bytes. The extra data that is appended to each string of this STTB is an ATNBE
 /// which contains information about an annotation bookmark in the document. In a document, the number of annotation bookmarks MUST NOT exceed 0x3FFB.
 public struct SttbfAtnBkmk {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbfAtnBkmk structure is an STTB structure that has the following additional restrictions on its field values:

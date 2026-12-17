@@ -13,7 +13,7 @@ import DataStream
 /// STTB has more entries than PlfLst.rgLstf, the extra entries in this STTB MUST be ignored. If a list does not have a name, its corresponding string is an
 /// empty string. All non-empty strings in this STTB structure MUST be unique. Each string in this STTB structure MUST contain no more than 255 characters.
 public struct SttbListNames {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbListNames structure is an STTB structure that has the following additional restrictions on its field values:

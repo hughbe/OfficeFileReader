@@ -10,7 +10,7 @@ import DataStream
 /// [MS-DOC] 2.9.276 SttbfAssoc
 /// The SttbfAssoc structure is an STTB that contains strings which are associated with this document.
 public struct SttbfAssoc {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// This STTB MUST contain 18 strings. No extra data is appended to the strings of this STTB. Unless otherwise noted, each string in this STTB

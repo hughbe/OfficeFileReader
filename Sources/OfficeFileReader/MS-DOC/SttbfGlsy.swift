@@ -13,7 +13,7 @@ import DataStream
 /// characters. The extra data that is appended to each string of this STTB is a LEGOXTR_V11, which specifies additional data about the item with
 /// which the string is associated.
 public struct SttbfGlsy {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbfGlsy structure is an STTB with the following additional restrictions on its field values:
