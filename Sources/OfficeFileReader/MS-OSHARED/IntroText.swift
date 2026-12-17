@@ -18,6 +18,6 @@ public struct IntroText {
         self.introTextSize = try dataStream.read(endianess: .littleEndian)
         
         /// IntroText (variable): A Unicode character array that specifies the introduction text.
-        self.introText = try dataStream.readString(count: Int(self.introTextSize), encoding: .utf16LittleEndian)!
+        self.introText = try dataStream.readUTF16Text(count: Int(self.introTextSize))
     }
 }

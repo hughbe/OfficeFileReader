@@ -75,7 +75,7 @@ public struct SlideShowDocInfoAtom {
         }
         
         /// namedShow (64 bytes): A char2 that specifies the name of a named show to use when running the slide show.
-        self.namedShow = try dataStream.readString(count: 64, encoding: .utf16LittleEndian)!.trimmingCharacters(in: ["\0"])
+        self.namedShow = try dataStream.readNullTerminatedUTF16Text(count: 64)
         
         var flags: BitFieldReader<UInt16> = try dataStream.readBits(endianess: .littleEndian)
         

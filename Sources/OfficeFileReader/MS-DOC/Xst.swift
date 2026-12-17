@@ -18,6 +18,6 @@ public struct Xst {
         self.cch = try dataStream.read(endianess: .littleEndian)
         
         /// rgtchar (variable): An array of 16-bit Unicode characters that make up a string.
-        self.rgtchar = try dataStream.readString(count: Int(self.cch) * 2, encoding: .utf16LittleEndian)!
+        self.rgtchar = try dataStream.readUTF16Text(count: Int(self.cch) * 2)
     }
 }

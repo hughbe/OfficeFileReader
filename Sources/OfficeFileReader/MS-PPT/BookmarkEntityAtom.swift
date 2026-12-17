@@ -45,7 +45,7 @@ public struct BookmarkEntityAtom {
         
         /// bookmarkName (64 bytes): A char2 that specifies the name of a bookmark. The name MUST NOT be empty. The name SHOULD be the same
         /// as one of the PropertyIdentifierAndOffset.PropertyIdentifier fields, as specified in [MS-OLEPS] section 2.19, in the Summary Information Stream.
-        self.bookmarkName = try dataStream.readString(count: 64, encoding: .utf16LittleEndian)!
+        self.bookmarkName = try dataStream.readNullTerminatedUTF16Text(count: 64)
 
         guard dataStream.position - startPosition == self.rh.recLen else {
             throw OfficeFileError.corrupted

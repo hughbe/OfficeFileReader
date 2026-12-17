@@ -41,7 +41,7 @@ public struct SoundBuiltinIdAtom {
         /// soundBuiltinId (variable): A UTF-16 Unicode [RFC2781] string representation of the base-10 form of an integer value that specifies a
         /// description of a sound. It MUST be a value from the following table.
         /// The length, in bytes, of the field is specified by rh.recLen.
-        let dataRaw = try dataStream.readString(count: Int(self.rh.recLen), encoding: .utf16LittleEndian)!
+        let dataRaw = try dataStream.readUTF16Text(count: Int(self.rh.recLen))
         guard let data = Builtin(rawValue: dataRaw) else {
             throw OfficeFileError.corrupted
         }

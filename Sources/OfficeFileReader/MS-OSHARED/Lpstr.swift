@@ -25,7 +25,7 @@ public struct Lpstr {
         let startPosition = dataStream.position
         
         /// value (variable): A null-terminated array of single-byte characters defining the string.
-        self.value = try dataStream.readString(count: Int(self.cch) - 1, encoding: .ascii)!.trimmingCharacters(in: ["\0"])
+        self.value = try dataStream.readANSIText(count: Int(self.cch) - 1).trimmingCharacters(in: ["\0"])
         if dataStream.position + 1 > dataStream.count {
             throw OfficeFileError.corrupted
         }

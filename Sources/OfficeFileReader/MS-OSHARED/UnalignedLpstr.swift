@@ -22,6 +22,6 @@ public struct UnalignedLpstr {
         self.cch = try dataStream.read(endianess: .littleEndian)
         
         /// value (variable): A null-terminated array of single-byte characters defining the string.
-        self.value = try dataStream.readString(count: Int(self.cch), encoding: .ascii)!
+        self.value = try dataStream.readANSIText(count: Int(self.cch))
     }
 }

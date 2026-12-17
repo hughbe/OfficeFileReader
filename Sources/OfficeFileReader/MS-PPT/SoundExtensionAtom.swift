@@ -45,7 +45,7 @@ public struct SoundExtensionAtom {
         /// wave The format is WAV.
         /// .aif The format is Audio Interchange File Format (AIFF).
         /// aiff The format is AIFF.
-        self.soundExtension = try dataStream.readString(count: Int(self.rh.recLen), encoding: .utf16LittleEndian)!
+        self.soundExtension = try dataStream.readUTF16Text(count: Int(self.rh.recLen))
         
         guard dataStream.position - startPosition == self.rh.recLen else {
             throw OfficeFileError.corrupted

@@ -19,6 +19,6 @@ public struct PT_UNICODE {
         self.size = try dataStream.read(endianess: .littleEndian)
         
         /// Value (variable): A Unicode string as specified in [MS-OXCDATA].
-        self.value = try dataStream.readString(count: Int(self.size), encoding: .utf16LittleEndian)!
+        self.value = try dataStream.readUTF16Text(count: Int(self.size))
     }
 }

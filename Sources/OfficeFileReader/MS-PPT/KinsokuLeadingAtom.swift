@@ -39,7 +39,7 @@ public struct KinsokuLeadingAtom {
         let startPosition = dataStream.position
 
         /// kinsokuLeading (variable): An array of UTF-16 Unicode [RFC2781] characters that specifies the list of characters.
-        self.kinsokuLeading = try dataStream.readString(count: Int(self.rh.recLen), encoding: .utf16LittleEndian)!
+        self.kinsokuLeading = try dataStream.readUTF16Text(count: Int(self.rh.recLen))
         
         guard dataStream.position - startPosition == self.rh.recLen else {
             throw OfficeFileError.corrupted

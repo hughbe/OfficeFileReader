@@ -32,7 +32,7 @@ public struct PICFAndOfficeArtData {
         /// stPicName (variable): An optional string of ANSI characters that specifies the full path and file name of the picture. This value MUST exist
         /// if and only if picf.mfpf.mm is MM_SHAPEFILE (0x0066). The length of the string is equal to cchPicName and is not null-terminated.
         if self.picf.mfpf.mm == .shapeFile {
-            self.stPicName = try dataStream.readString(count: Int(self.cchPicName!), encoding: .ascii)!
+            self.stPicName = try dataStream.readANSIText(count: Int(self.cchPicName!))
         } else {
             self.stPicName = nil
         }

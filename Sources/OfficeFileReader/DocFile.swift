@@ -74,7 +74,7 @@ public class DocFile {
                 
                 // TODO: special characters
                 dataStream.position = Int(dataPosition)
-                text += try dataStream.readString(count: Int(count), encoding: .ascii)!
+                text += try dataStream.readANSIText(count: Int(count))
             } else {
                 dataPosition = (pcd.fc.fc / 2) + offset
                 if dataPosition > dataStream.count {
@@ -82,7 +82,7 @@ public class DocFile {
                 }
                 
                 dataStream.position = Int(dataPosition)
-                text += try dataStream.readString(count: Int(count * 2), encoding: .utf16LittleEndian)!
+                text += try dataStream.readUTF16Text(count: Int(count * 2))
             }
             
             var prls: [Prl] = []
@@ -1839,7 +1839,7 @@ public class DocFile {
             return nil
         }
         
-        return try dataStream.readString(count: Int(fibRgFcLcb2003.lcbCustomXForm), encoding: .utf16LittleEndian)!
+        return try dataStream.readUTF16Text(count: Int(fibRgFcLcb2003.lcbCustomXForm))
     }()
     
     public lazy var sttbfBkmkProt: SttbfBkmkProt? = try? {
@@ -2026,13 +2026,13 @@ public class DocFile {
             /// 5. If FcCompressed.fCompressed is zero, the character at position cp is a 16-bit Unicode character at offset
             /// FcCompressed.fc + 2(cp - PlcPcd.aCp[i]) in the WordDocument Stream. This is to say that the text at character position
             /// PlcPcd.aCP[i] begins at offset FcCompressed.fc in the WordDocument Stream and each character occupies two bytes.
-            return try dataStream.readString(count: length, encoding: .utf16LittleEndian)
+            return try dataStream.readUTF16Text(count: length * 2)
         } else {
             /// 6. If FcCompressed.fCompressed is 1, the character at position cp is an 8-bit ANSI character at offset
             /// (FcCompressed.fc / 2) + (cp - PlcPcd.aCp[i]) in the WordDocument Stream, unless it is one of the special values in the table
             /// defined in the description of FcCompressed.fc. This is to say that the text at character position PlcPcd.aCP[i] begins at offset
             /// FcCompressed.fc / 2 in the WordDocument Stream and each character occupies one byte.
-            return try dataStream.readString(count: length, encoding: .ascii)
+            return try dataStream.readANSIText(count: length)
         }
     }
     

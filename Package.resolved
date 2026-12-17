@@ -2,6 +2,15 @@
   "object": {
     "pins": [
       {
+        "package": "CodePages",
+        "repositoryURL": "https://github.com/hughbe/CodePages",
+        "state": {
+          "branch": null,
+          "revision": "6bc86994123ad0b91affd327463ab83c9674a9d8",
+          "version": "1.0.2"
+        }
+      },
+      {
         "package": "CompoundFileReader",
         "repositoryURL": "https://github.com/hughbe/CompoundFileReader",
         "state": {
@@ -47,12 +56,30 @@
         }
       },
       {
+        "package": "OlePropertySet",
+        "repositoryURL": "https://github.com/hughbe/OlePropertySet",
+        "state": {
+          "branch": null,
+          "revision": "922bc486568f0ebab42d3d6d222517260f91bc64",
+          "version": "1.0.2"
+        }
+      },
+      {
         "package": "BitField",
         "repositoryURL": "https://github.com/hughbe/SwiftBitField",
         "state": {
           "branch": null,
           "revision": "993f2e4ec4d4edfc598abd3e87cc813e937cffc1",
           "version": "1.0.0"
+        }
+      },
+      {
+        "package": "VBAFileReader",
+        "repositoryURL": "https://github.com/hughbe/VBAFileReader",
+        "state": {
+          "branch": null,
+          "revision": "0c0f32ecf8c66400d402c2255a83402c148cdaa9",
+          "version": "1.0.3"
         }
       },
       {

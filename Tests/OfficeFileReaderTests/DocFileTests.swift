@@ -185,9 +185,21 @@ final class DocFileTests: XCTestCase {
             let data = try getData(name: "sample", fileExtension: "doc")
             let file = try DocFile(data: data)
 
+            // One compressed piece of 8-bit text, with Windows-1252 curly quotes (0x93, 0x94) and em dashes (0x97).
             let text = try file.getText(at: 0)!
-            print(text)
+            XCTAssertEqual(32915, text.count)
+            XCTAssertTrue(text.hasPrefix("(\rTemplate for Preparation of Papers for IEEE Sponsored Conferences & Symposia\r"))
+            XCTAssertTrue(text.contains("\u{201C}template\u{201D} to prepare your manuscript."))
+            XCTAssertTrue(text.contains("\u{2014}"))
         }
+    }
+
+    func testUncompressedText() throws {
+        // One uncompressed piece of 6288 UTF-16 characters.
+        let file = try DocFile(data: try getData(name: "file-sample_100kB", fileExtension: "doc"))
+        let text = try file.getText(at: 0)!
+        XCTAssertEqual(6288, text.utf16.count)
+        XCTAssertTrue(text.hasPrefix("Lorem ipsum \r\rLorem ipsum dolor sit amet, consecte"))
     }
     
     func testVba() throws {

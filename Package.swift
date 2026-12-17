@@ -18,6 +18,7 @@ let package = Package(
         // Dependencies declare other packages that this package depends on.
         .package(url: "https://github.com/mw99/DataCompression", from: "3.0.0"),
         .package(url: "https://github.com/hughbe/DataStream", from: "2.0.0"),
+        .package(url: "https://github.com/hughbe/CodePages", from: "1.0.2"),
         .package(url: "https://github.com/hughbe/CompoundFileReader", from: "2.1.1"),
         .package(url: "https://github.com/hughbe/OleAutomationDataTypes", from: "1.0.0"),
         .package(url: "https://github.com/hughbe/OleDataTypes", from: "1.0.0"),
@@ -31,7 +32,7 @@ let package = Package(
         // Targets can depend on other targets in this package, and on products in packages this package depends on.
         .target(
             name: "OfficeFileReader",
-            dependencies: ["CompoundFileReader", "DataCompression", "DataStream", "OleDataTypes", "OleAutomationDataTypes", "OlePropertySet", "VBAFileReader", "WindowsDataTypes", "WmfReader"]),
+            dependencies: ["CodePages", "CompoundFileReader", "DataCompression", "DataStream", "OleDataTypes", "OleAutomationDataTypes", "OlePropertySet", "VBAFileReader", "WindowsDataTypes", "WmfReader"]),
         .testTarget(
             name: "OfficeFileReaderTests",
             dependencies: ["OfficeFileReader"],

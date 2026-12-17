@@ -50,7 +50,7 @@ public struct FontEntityAtom {
 
         /// lfFaceName (64 bytes): A char2 that specifies the typeface name of the font. It corresponds to the lfFaceName field of the LOGFONT structure.
         /// The length of this string MUST NOT exceed 32 characters, including the terminating null character.
-        self.lfFaceName = try dataStream.readString(count: 64, encoding: .utf16LittleEndian)!.trimmingCharacters(in: ["\0"])
+        self.lfFaceName = try dataStream.readNullTerminatedUTF16Text(count: 64)
         
         /// lfCharSet (1 byte): An unsigned byte that specifies the character set. It corresponds to the lfCharSet field of the LOGFONT structure.
         self.lfCharSet = try dataStream.read()

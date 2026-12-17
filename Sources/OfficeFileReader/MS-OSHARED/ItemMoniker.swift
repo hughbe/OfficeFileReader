@@ -34,7 +34,7 @@ public struct ItemMoniker {
         /// completely specified in ANSI characters. This field MUST exist if and only if delimiterLength is greater than the size of delimiterAnsi in
         /// bytes. The number of characters in the array is determined by (delimiterLength - (size of delimiterAnsi in bytes)) / 2.
         let sizeOfDelimiterAnsi = dataStream.position - startPosition1
-        self.delimiterUnicode = try dataStream.readString(count: Int(self.delimiterLength) - sizeOfDelimiterAnsi, encoding: .utf16LittleEndian)!
+        self.delimiterUnicode = try dataStream.readUTF16Text(count: Int(self.delimiterLength) - sizeOfDelimiterAnsi)
         
         if dataStream.position - startPosition1 != self.delimiterLength {
             throw OfficeFileError.corrupted
@@ -53,7 +53,7 @@ public struct ItemMoniker {
         /// if the string cannot be completely specified in ANSI characters. This field MUST exist if and only if itemLength is greater than the size of
         /// itemAnsi in bytes. The number of characters in the array is determined by (itemLength – (size of itemAnsi field in bytes)) / 2.
         let sizeOfItemAnsi = dataStream.position - startPosition1
-        self.itemUnicode = try dataStream.readString(count: Int(self.itemLength) - sizeOfItemAnsi, encoding: .utf16LittleEndian)!
+        self.itemUnicode = try dataStream.readUTF16Text(count: Int(self.itemLength) - sizeOfItemAnsi)
         
         if dataStream.position - startPosition2 != self.itemLength {
             throw OfficeFileError.corrupted

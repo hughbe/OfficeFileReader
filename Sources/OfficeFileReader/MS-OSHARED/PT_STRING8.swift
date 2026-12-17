@@ -19,6 +19,6 @@ public struct PT_STRING8 {
         self.size = try dataStream.read(endianess: .littleEndian)
         
         /// Value (variable): An array of characters from the ANSI character set as specified in [MS-OXCDATA].
-        self.value = try dataStream.readString(count: Int(self.size), encoding: .ascii)!
+        self.value = try dataStream.readANSIText(count: Int(self.size))
     }
 }

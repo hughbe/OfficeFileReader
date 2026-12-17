@@ -17,10 +17,7 @@ public struct PrintableAnsiString {
     public let value: String
     
     public init(dataStream: inout DataStream, byteCount: Int) throws {
-        guard let value = try dataStream.readString(count: byteCount, encoding: .ascii) else {
-            throw OfficeFileError.corrupted
-        }
-        
-        self.value = value
+        let value = try dataStream.readANSIText(count: byteCount)
+        self.value = value.firstIndex(of: "\0").map { String(value[..<$0]) } ?? value
     }
 }

@@ -75,9 +75,9 @@ public struct MsoEnvelope {
         /// Response Necessary", this string contains "No Response Necessary". If Ver is 6, this is an ANSI character set array. If Ver is 8, this is a
         /// Unicode character array.
         if self.ver == 6 {
-            self.requestStr = try dataStream.readString(count: Int(self.requestStrSize), encoding: .ascii)!
+            self.requestStr = try dataStream.readANSIText(count: Int(self.requestStrSize))
         } else {
-            self.requestStr = try dataStream.readString(count: Int(self.requestStrSize) * 2, encoding: .utf16LittleEndian)!
+            self.requestStr = try dataStream.readUTF16Text(count: Int(self.requestStrSize) * 2)
         }
         
         /// SentRepresentingEntryIdSize (4 bytes): An unsigned integer that contains the size, in bytes, of SentRepresentingEntryId.
@@ -92,9 +92,9 @@ public struct MsoEnvelope {
         /// SentRepresentingName (variable): A character array that specifies the PR_SENT_REPRESENTING_NAME as specified in [MS-OXPROPS].
         /// If Ver is 6, this is an ANSI character set array. If Ver is 8, this is a Unicode character array.
         if self.ver == 6 {
-            self.sentRepresentingName = try dataStream.readString(count: Int(self.requestStrSize), encoding: .ascii)!
+            self.sentRepresentingName = try dataStream.readANSIText(count: Int(self.requestStrSize))
         } else {
-            self.sentRepresentingName = try dataStream.readString(count: Int(self.requestStrSize) * 2, encoding: .utf16LittleEndian)!
+            self.sentRepresentingName = try dataStream.readUTF16Text(count: Int(self.requestStrSize) * 2)
         }
         
         /// InetAcctStampSize (2 bytes): An unsigned integer that contains the size, in characters, of InetAcctStamp.
@@ -103,9 +103,9 @@ public struct MsoEnvelope {
         /// InetAcctStamp (variable): A character array that specifies the dispidInetAcctStamp as specified in [MS-OXPROPS]. If Ver is 6, this is an ANSI
         /// character set array. If Ver is 8, this is a Unicode character array.
         if self.ver == 6 {
-            self.inetAcctStamp = try dataStream.readString(count: Int(self.inetAcctStampSize), encoding: .ascii)!
+            self.inetAcctStamp = try dataStream.readANSIText(count: Int(self.inetAcctStampSize))
         } else {
-            self.inetAcctStamp = try dataStream.readString(count: Int(self.inetAcctStampSize) * 2, encoding: .utf16LittleEndian)!
+            self.inetAcctStamp = try dataStream.readUTF16Text(count: Int(self.inetAcctStampSize) * 2)
         }
         
         /// InetAcctNameSize (2 bytes): An unsigned integer that contains the size, in characters, of InetAcctName.
@@ -114,9 +114,9 @@ public struct MsoEnvelope {
         /// InetAcctName (variable): A character array that contains the dispidInetAcctName as specified in [MS-OXPROPS]. If Ver is 6, this is an ANSI
         /// character set array. If Ver is 8, this is a Unicode character array.
         if self.ver == 6 {
-            self.inetAcctName = try dataStream.readString(count: Int(self.inetAcctNameSize), encoding: .ascii)!
+            self.inetAcctName = try dataStream.readANSIText(count: Int(self.inetAcctNameSize))
         } else {
-            self.inetAcctName = try dataStream.readString(count: Int(self.inetAcctNameSize) * 2, encoding: .utf16LittleEndian)!
+            self.inetAcctName = try dataStream.readUTF16Text(count: Int(self.inetAcctNameSize) * 2)
         }
         
         /// ExpiryTime (4 bytes): A signed integer that specifies the time this email message expires. The time is represented as the number of minutes
@@ -157,9 +157,9 @@ public struct MsoEnvelope {
         /// CategoriesStr (variable): A character array that contains the category for this email message. For example, "Business" or "Favorites". If Ver is 6,
         /// this is an ANSI character set array. If Ver is 8, this is a Unicode character array.
         if self.ver == 6 {
-            self.categoriesStr = try dataStream.readString(count: Int(self.categoriesStrSize), encoding: .ascii)!
+            self.categoriesStr = try dataStream.readANSIText(count: Int(self.categoriesStrSize))
         } else {
-            self.categoriesStr = try dataStream.readString(count: Int(self.categoriesStrSize) * 2, encoding: .utf16LittleEndian)!
+            self.categoriesStr = try dataStream.readUTF16Text(count: Int(self.categoriesStrSize) * 2)
         }
         
         /// Sensitivity (4 bytes): An unsigned integer that specifies the sensitivity of the email message. Values are zero for Normal, 1 for Personal, 2 for
@@ -176,16 +176,16 @@ public struct MsoEnvelope {
         /// Subject (variable): A character array that contains the subject of the email message. If Ver is 6, this is an ANSI character set array. If Ver is 8,
         /// this is a Unicode character array.
         if self.ver == 6 {
-            self.subject = try dataStream.readString(count: Int(self.subjectSize), encoding: .ascii)!
+            self.subject = try dataStream.readANSIText(count: Int(self.subjectSize))
         } else {
-            self.subject = try dataStream.readString(count: Int(self.subjectSize) * 2, encoding: .utf16LittleEndian)!
+            self.subject = try dataStream.readUTF16Text(count: Int(self.subjectSize) * 2)
         }
         
         /// VotingOptionsSize (2 bytes): An unsigned integer that contains the size, in characters, of the VotingOptions.
         self.votingOptionsSize = try dataStream.read(endianess: .littleEndian)
         
         /// VotingOptions (variable): An ANSI character array that contains the voting option choices separated by a semicolon. For example, "Yes;No;Maybe".
-        self.votingOptions = try dataStream.readString(count: Int(self.votingOptionsSize), encoding: .ascii)!
+        self.votingOptions = try dataStream.readANSIText(count: Int(self.votingOptionsSize))
         
         /// ReplyRecipients (variable): An EnvRecipientCollection (section 2.3.8.3) that contains the recipients of replies to this email message.
         self.replyRecipients = try EnvRecipientCollection(dataStream: &dataStream)

@@ -77,7 +77,7 @@ public struct RecipientDataItem {
             let data: UInt32 = try dataStream.read(endianess: .littleEndian)
             self.data = .hashedIdentifier(data: data)
         } else if recipientDataId == 0x0003 {
-            let data = try dataStream.readString(count: Int(self.cbRecipientData), encoding: .utf16LittleEndian)!
+            let data = try dataStream.readUTF16Text(count: Int(self.cbRecipientData))
             self.data = .dataSourceColumnContents(data: data)
         } else {
             throw OfficeFileError.corrupted

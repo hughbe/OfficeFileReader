@@ -99,7 +99,7 @@ public struct DigSigInfoSerialized {
         }
         
         dataStream.position = projectNamePosition
-        self.rgchProjectNameBuffer = try dataStream.readString(count: Int(self.cbProjectName), encoding: .utf16LittleEndian)!
+        self.rgchProjectNameBuffer = try dataStream.readUTF16Text(count: Int(self.cbProjectName))
         if dataStream.position + 1 > dataStream.count {
             throw OfficeFileError.corrupted
         }
@@ -114,7 +114,7 @@ public struct DigSigInfoSerialized {
         }
         
         dataStream.position = timestampPosition
-        self.rgchTimestampBuffer = try dataStream.readString(count: Int(self.cbTimestampUrl), encoding: .utf16LittleEndian)!
+        self.rgchTimestampBuffer = try dataStream.readUTF16Text(count: Int(self.cbTimestampUrl))
         if dataStream.position + 1 > dataStream.count {
             throw OfficeFileError.corrupted
         }
