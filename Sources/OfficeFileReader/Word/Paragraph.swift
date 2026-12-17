@@ -9,14 +9,12 @@ public struct Paragraph {
     private let document: DocFile
     private let textPosition: Int
     private let count: Int
-    private let fc: FileCharacterPosition
     private let papxInFkp: PapxInFkp
     
-    internal init(document: DocFile, textPosition: Int, count: Int, fc: FileCharacterPosition, papxInFkp: PapxInFkp) {
+    internal init(document: DocFile, textPosition: Int, count: Int, papxInFkp: PapxInFkp) {
         self.document = document
         self.textPosition = textPosition
         self.count = count
-        self.fc = fc
         self.papxInFkp = papxInFkp
     }
     

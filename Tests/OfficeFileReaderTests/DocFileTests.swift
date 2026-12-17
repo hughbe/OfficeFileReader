@@ -221,6 +221,26 @@ final class DocFileTests: XCTestCase {
         XCTAssertEqual(1536, characters.positions[1].dataPosition)
     }
 
+    func testParagraphsInSeveralPieces() throws {
+        // Some paragraphs in testole.doc start in one piece and end in the next.
+        let file = try DocFile(data: try getData(name: "testole", fileExtension: "doc"))
+        let text = file.characters!.text
+        let paragraphs = file.paragraphs!
+        XCTAssertEqual(146, paragraphs.count)
+        XCTAssertEqual(text, paragraphs.map { $0.text }.joined())
+        for paragraph in paragraphs {
+            XCTAssertTrue(paragraph.text.hasSuffix("\r") || paragraph.text.hasSuffix("\u{7}") || paragraph.text.hasSuffix("\u{C}"))
+        }
+
+        var start: CP = 0
+        for paragraph in paragraphs {
+            let end = start + CP(paragraph.text.utf16.count) - 1
+            XCTAssertEqual(start, try file.getParagraphStart(containing: end))
+            XCTAssertEqual(end, try file.getParagraphEnd(containing: start))
+            start = end + 1
+        }
+    }
+
     func testVba() throws {
         do {
             /* hughbe */
