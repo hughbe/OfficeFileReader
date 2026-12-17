@@ -202,6 +202,25 @@ final class DocFileTests: XCTestCase {
         XCTAssertTrue(text.hasPrefix("Lorem ipsum \r\rLorem ipsum dolor sit amet, consecte"))
     }
     
+    func testTextInSeveralPieces() throws {
+        // Nine pieces, compressed and uncompressed. Each piece's text starts at its own offset in the WordDocument stream.
+        let file = try DocFile(data: try getData(name: "testole", fileExtension: "doc"))
+        let plcPcd = file.clx!.pcdt.plcPcd
+        XCTAssertEqual(9, plcPcd.aPcd.count)
+        XCTAssertFalse(plcPcd.aPcd[1].fc.fCompressed)
+
+        let characters = file.characters!
+        XCTAssertEqual(6937, characters.text.utf16.count)
+        XCTAssertTrue(characters.text.contains(" of nature do not depend on the choice o"))
+        var expected = ""
+        for cp in plcPcd.aCP.dropLast() {
+            expected += try file.getText(at: cp)!
+        }
+        XCTAssertEqual(expected, characters.text)
+        XCTAssertEqual(plcPcd.aCP.dropLast().map { $0 }, characters.positions.map { $0.characterPosition })
+        XCTAssertEqual(1536, characters.positions[1].dataPosition)
+    }
+
     func testVba() throws {
         do {
             /* hughbe */

@@ -20,7 +20,10 @@ public struct HyperlinkString {
         self.length = try dataStream.read(endianess: .littleEndian)
         
         /// string (variable): A null-terminated array of Unicode characters. The number of characters in the array is specified by the length field.
-        self.string = try dataStream.readUTF16Text(count: Int(self.length - 1))
+        guard self.length >= 1 else {
+            throw OfficeFileError.corrupted
+        }
+        self.string = try dataStream.readUTF16Text(count: (Int(self.length) - 1) * 2)
         let _: UInt16 = try dataStream.read(endianess: .littleEndian)
     }
 }

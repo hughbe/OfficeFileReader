@@ -28,6 +28,28 @@ internal extension DataStream {
         return CodePages.decodeWindows1252(try readBytes(count: count))
     }
 
+    /// Reads 8-bit text up to its null terminator as Windows-1252, and moves past the terminator. Throws
+    /// `OfficeFileError.corrupted` if there is no terminator.
+    mutating func readNullTerminatedANSIText() throws -> String {
+        let bytes = try readUntilTerminator(unitSize: 1)
+        return CodePages.decodeWindows1252(bytes)
+    }
+
+    /// Reads UTF-16LE text up to its null terminator, and moves past the terminator. An unpaired surrogate becomes
+    /// U+FFFD. Throws `OfficeFileError.corrupted` if there is no terminator.
+    mutating func readNullTerminatedUTF16Text() throws -> String {
+        let bytes = try readUntilTerminator(unitSize: 2)
+        var units = [UInt16]()
+        units.reserveCapacity(bytes.count / 2)
+        var index = 0
+        while index + 1 < bytes.count {
+            units.append(UInt16(bytes[index]) | UInt16(bytes[index + 1]) << 8)
+            index += 2
+        }
+
+        return String(decoding: units, as: UTF16.self)
+    }
+
     /// Reads `count` bytes of UTF-8 text. Invalid sequences become U+FFFD.
     mutating func readUTF8Text(count: Int) throws -> String {
         try checkTextCount(count)
@@ -46,6 +68,23 @@ internal extension DataStream {
         }
 
         return units
+    }
+
+    /// Returns the bytes before the first all-zero unit of `unitSize` bytes, and moves past that unit.
+    private mutating func readUntilTerminator(unitSize: Int) throws -> [UInt8] {
+        let start = position
+        var bytes = [UInt8]()
+        while true {
+            guard remainingCount >= unitSize else {
+                position = start
+                throw OfficeFileError.corrupted
+            }
+            let unit = try readBytes(count: unitSize)
+            if unit.allSatisfy({ $0 == 0 }) {
+                return bytes
+            }
+            bytes.append(contentsOf: unit)
+        }
     }
 
     private func checkTextCount(_ count: Int) throws {

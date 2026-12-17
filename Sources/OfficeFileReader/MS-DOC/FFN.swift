@@ -53,13 +53,13 @@ public struct FFN {
         self.fs = try FONTSIGNATURE(dataStream: &dataStream)
         
         /// xszFfn (variable): A null-terminated Unicode string that MUST contain the name of the font.
-        self.xszFfn = try dataStream.readUnicodeString(endianess: .littleEndian)!
+        self.xszFfn = try dataStream.readNullTerminatedUTF16Text()
         
         /// xszAlt (variable): A null-terminated Unicode string that specifies the name of an alternative font, intended for font substitution if the
         /// font specified by xszFfn is not available. This field, if it exists, begins immediately after the terminating null character of xszFfn. If
         /// ixchSzAlt is nonzero, this string MUST exist, otherwise it MUST NOT exist.
         if self.ixchSzAlt != 0 {
-            self.xszAlt = try dataStream.readUnicodeString(endianess: .littleEndian)!
+            self.xszAlt = try dataStream.readNullTerminatedUTF16Text()
         } else {
             self.xszAlt = nil
         }

@@ -62,39 +62,37 @@ public class DocFile {
         
         var dataStream = DataStream(wordDocumentStream.data)
         for (i, pcd) in clx.pcdt.plcPcd.aPcd.enumerated() {
-            let count = clx.pcdt.plcPcd.aCP[i + 1] - clx.pcdt.plcPcd.aCP[i]
-            let offset = clx.pcdt.plcPcd.aCP[i]
-            
-            let dataPosition: UInt32
+            /// [MS-DOC] 2.4.1 Retrieving Text: the text at character position PlcPcd.aCP[i] begins at offset FcCompressed.fc / 2
+            /// if the piece is compressed, and at offset FcCompressed.fc if it isn't.
+            let characterPosition = clx.pcdt.plcPcd.aCP[i]
+            guard i + 1 < clx.pcdt.plcPcd.aCP.count, clx.pcdt.plcPcd.aCP[i + 1] >= characterPosition else {
+                throw OfficeFileError.corrupted
+            }
+            let count = clx.pcdt.plcPcd.aCP[i + 1] - characterPosition
+            let dataPosition = pcd.fc.fCompressed ? pcd.fc.fc / 2 : pcd.fc.fc
+            guard Int(dataPosition) <= dataStream.count else {
+                throw OfficeFileError.corrupted
+            }
+
+            dataStream.position = Int(dataPosition)
             if pcd.fc.fCompressed {
-                dataPosition = (pcd.fc.fc / 2) + offset / 2
-                if dataPosition > dataStream.count {
-                    throw OfficeFileError.corrupted
-                }
-                
                 // TODO: special characters
-                dataStream.position = Int(dataPosition)
                 text += try dataStream.readANSIText(count: Int(count))
             } else {
-                dataPosition = (pcd.fc.fc / 2) + offset
-                if dataPosition > dataStream.count {
-                    throw OfficeFileError.corrupted
-                }
-                
-                dataStream.position = Int(dataPosition)
-                text += try dataStream.readUTF16Text(count: Int(count * 2))
+                text += try dataStream.readUTF16Text(count: Int(count) * 2)
             }
-            
+
             var prls: [Prl] = []
             try apply(clx: clx, pcd: pcd, to: &prls)
             let fc = FileCharacterPosition(
+                characterPosition: characterPosition,
                 dataPosition: dataPosition,
                 compressed: pcd.fc.fCompressed,
                 count: count,
                 prls: prls)
             fileCharacters.append(fc)
         }
-        
+
         return (text, fileCharacters)
     }()
     
@@ -108,43 +106,38 @@ public class DocFile {
         
         var dataStream = DataStream(wordDocumentStream.data)
         for (i, pnBtePapx) in plcBtePapx.aPnBtePapx.enumerated() {
-            let btePapxPosition = pnBtePapx.pn * 512
+            let btePapxPosition = Int(pnBtePapx.pn) * 512
             if btePapxPosition > dataStream.count {
                 throw OfficeFileError.corrupted
             }
-            
-            dataStream.position = Int(btePapxPosition)
 
+            dataStream.position = btePapxPosition
             let papxFkp = try PapxFkp(dataStream: &dataStream)
             for (j, bxPap) in papxFkp.rgbx.enumerated() {
-                var startFc = papxFkp.rgfc[j]
-                var endFc = papxFkp.rgfc[j + 1]
-                
-                guard let fc = characters?.positions.first(where: { !(endFc <= $0.dataPosition || $0.dataPosition + $0.dataCount < startFc) }) else {
+                /// Find the piece whose text overlaps this run of bytes, and convert the overlap to character positions.
+                let startFc = Int(papxFkp.rgfc[j])
+                let endFc = Int(papxFkp.rgfc[j + 1])
+                guard let fc = characters?.positions.first(where: { startFc < $0.dataEnd && Int($0.dataPosition) < endFc }) else {
                     continue
                 }
-                
-                if startFc < fc.dataPosition {
-                    startFc = fc.dataPosition
-                }
-                if endFc > fc.dataPosition + fc.dataCount {
-                    endFc = fc.dataPosition + fc.dataCount
-                }
-                
-                var textPosition = (startFc - fc.dataPosition)
-                var count = endFc - startFc
+
+                let clippedStart = max(startFc, Int(fc.dataPosition))
+                let clippedEnd = min(endFc, fc.dataEnd)
+                var textPosition = clippedStart - Int(fc.dataPosition)
+                var count = clippedEnd - clippedStart
                 if !fc.compressed {
                     textPosition /= 2
                     count /= 2
                 }
+                textPosition += Int(fc.characterPosition)
 
-                let papxInFkpPosition = btePapxPosition + 2 * UInt32(bxPap.bOffset)
+                let papxInFkpPosition = btePapxPosition + 2 * Int(bxPap.bOffset)
                 if papxInFkpPosition > dataStream.count {
                     throw OfficeFileError.corrupted
                 }
-                
-                dataStream.position = Int(papxInFkpPosition)
-                let papxInFkp = try PapxInFkp(dataStream: &dataStream)
+
+                dataStream.position = papxInFkpPosition
+            let papxInFkp = try PapxInFkp(dataStream: &dataStream)
 
                 let paragraph = Paragraph(
                     document: self,
@@ -163,11 +156,11 @@ public class DocFile {
         if offset >= tableStreamData.count {
             throw OfficeFileError.corrupted
         }
-        if count > UInt32(tableStreamData.count) - count {
+        if Int(count) > tableStreamData.count - Int(offset) {
             throw OfficeFileError.corrupted
         }
         
-        return DataStream(tableStreamData[Int(offset)..<Int(offset + count)])
+        return DataStream(tableStreamData[Int(offset)..<Int(offset) + Int(count)])
     }
     
     public lazy var stshf: STSH? = try? {
@@ -1960,7 +1953,7 @@ public class DocFile {
             return nil
         }
 
-        if clx.pcdt.plcPcd.aCP.last! <= characterPosition {
+        guard i < clx.pcdt.plcPcd.aPcd.count, characterPosition < clx.pcdt.plcPcd.aCP[i + 1] else {
             return nil
         }
         
@@ -1990,19 +1983,19 @@ public class DocFile {
         /// character position PlcPcd.aCp[i].
         let pcd = clx.pcdt.plcPcd.aPcd[i]
         if !pcd.fc.fCompressed {
-            let offset = pcd.fc.fc + 2 * (characterPosition - clx.pcdt.plcPcd.aCP[i])
+            let offset = Int(pcd.fc.fc) + 2 * (Int(characterPosition) - Int(clx.pcdt.plcPcd.aCP[i]))
             if offset > wordDocumentStream.data.count {
                 throw OfficeFileError.corrupted
             }
             
-            return (i, offset)
+            return (i, UInt32(offset))
         } else {
-            let offset = (pcd.fc.fc / 2) + (characterPosition - clx.pcdt.plcPcd.aCP[i])
+            let offset = Int(pcd.fc.fc / 2) + (Int(characterPosition) - Int(clx.pcdt.plcPcd.aCP[i]))
             if offset > wordDocumentStream.data.count {
                 throw OfficeFileError.corrupted
             }
 
-            return (i, offset)
+            return (i, UInt32(offset))
         }
     }
     
@@ -2018,7 +2011,7 @@ public class DocFile {
         }
         
         let pcd = clx.pcdt.plcPcd.aPcd[i]
-        let length = Int(clx.pcdt.plcPcd.aCP[i + 1] - characterPosition)
+        let length = Int(clx.pcdt.plcPcd.aCP[i + 1]) - Int(characterPosition)
 
         var dataStream = DataStream(wordDocumentStream.data)
         dataStream.position = Int(offset)

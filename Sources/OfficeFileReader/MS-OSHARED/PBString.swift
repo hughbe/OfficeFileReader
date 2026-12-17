@@ -29,7 +29,7 @@ public struct PBString {
             self.rgxch = try dataStream.readANSIText(count: Int(cch))
             let _: UInt8 = try dataStream.read()
         } else {
-            self.rgxch = try dataStream.readUTF16Text(count: Int(cch * 2))
+            self.rgxch = try dataStream.readUTF16Text(count: Int(cch) * 2)
             let _: UInt16 = try dataStream.read(endianess: .littleEndian)
         }
     }

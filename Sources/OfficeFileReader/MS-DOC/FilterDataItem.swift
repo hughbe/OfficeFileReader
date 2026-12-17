@@ -47,7 +47,7 @@ public struct FilterDataItem {
         
         /// rgwchFilter (variable): A Unicode string that specifies the value to be used as the basis for the comparison. The string is null-terminated
         /// and MUST contain no more than 212 characters.
-        self.rgwchFilter = try dataStream.readUnicodeString(endianess: .littleEndian)!
+        self.rgwchFilter = try dataStream.readNullTerminatedUTF16Text()
         if self.rgwchFilter.count > 212 {
             throw OfficeFileError.corrupted
         }

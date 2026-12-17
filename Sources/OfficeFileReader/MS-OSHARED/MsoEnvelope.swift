@@ -92,9 +92,9 @@ public struct MsoEnvelope {
         /// SentRepresentingName (variable): A character array that specifies the PR_SENT_REPRESENTING_NAME as specified in [MS-OXPROPS].
         /// If Ver is 6, this is an ANSI character set array. If Ver is 8, this is a Unicode character array.
         if self.ver == 6 {
-            self.sentRepresentingName = try dataStream.readANSIText(count: Int(self.requestStrSize))
+            self.sentRepresentingName = try dataStream.readANSIText(count: Int(self.sentRepresentingNameSize))
         } else {
-            self.sentRepresentingName = try dataStream.readUTF16Text(count: Int(self.requestStrSize) * 2)
+            self.sentRepresentingName = try dataStream.readUTF16Text(count: Int(self.sentRepresentingNameSize) * 2)
         }
         
         /// InetAcctStampSize (2 bytes): An unsigned integer that contains the size, in characters, of InetAcctStamp.

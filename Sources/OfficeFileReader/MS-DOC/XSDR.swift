@@ -22,7 +22,7 @@ public struct XSDR {
         if wzURILength == 0 {
             self.wzURI = ""
         } else {
-            self.wzURI = try dataStream.readUTF16Text(count: Int(wzURILength * 2))
+            self.wzURI = try dataStream.readUTF16Text(count: Int(wzURILength) * 2)
         }
         
         /// wzManifestLocation (variable): A Unicode string that is length-prefixed with a 16-bit integer and is not null-terminated. If this schema definition
@@ -32,7 +32,7 @@ public struct XSDR {
         if wzManifestLocationLength == 0 {
             self.wzManifestLocation = ""
         } else {
-            self.wzManifestLocation = try dataStream.readUTF16Text(count: Int(wzURILength * 2))
+            self.wzManifestLocation = try dataStream.readUTF16Text(count: Int(wzManifestLocationLength) * 2)
         }
         
         /// sttbElements (variable): An STTB structure that contains all the elements within this XML schema. This structure uses a 4-byte cData.
