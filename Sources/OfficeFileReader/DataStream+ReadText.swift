@@ -28,6 +28,37 @@ internal extension DataStream {
         return CodePages.decodeWindows1252(try readBytes(count: count))
     }
 
+    /// Reads `count` bytes of 8-bit text in a code page the file doesn't record.
+    mutating func readANSIString(count: Int) throws -> ANSIString {
+        try checkTextCount(count)
+        return ANSIString(bytes: try readBytes(count: count))
+    }
+
+    /// Reads 8-bit text in a code page the file doesn't record, up to its null terminator, and moves past the terminator.
+    /// Throws `OfficeFileError.corrupted` if there is no terminator.
+    mutating func readNullTerminatedANSIString() throws -> ANSIString {
+        return ANSIString(bytes: try readUntilTerminator(unitSize: 1))
+    }
+
+    /// Reads `count` bytes of text in the code page of the enclosing property set ([MS-OLEPS] 2.18.2 CodePage Property),
+    /// ending it at its first null character. CP_WINUNICODE (1200) is UTF-16LE. A nil or unsupported code page, or bytes
+    /// that aren't valid in it, fall back to UTF-8 and then Windows-1252.
+    mutating func readCodePageText(count: Int, codePage: UInt16?) throws -> String {
+        try checkTextCount(count)
+        var bytes = try readBytes(count: count)
+        if codePage == 1200 {
+            var end = 0
+            while end + 1 < bytes.count && (bytes[end] != 0 || bytes[end + 1] != 0) {
+                end += 2
+            }
+            bytes.removeSubrange(min(end, bytes.count)...)
+        } else if let end = bytes.firstIndex(of: 0) {
+            bytes.removeSubrange(end...)
+        }
+
+        return CodePages.decodeLeniently(bytes, codePage: codePage.map(UInt32.init))
+    }
+
     /// Reads 8-bit text up to its null terminator as Windows-1252, and moves past the terminator. Throws
     /// `OfficeFileError.corrupted` if there is no terminator.
     mutating func readNullTerminatedANSIText() throws -> String {

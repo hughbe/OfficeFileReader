@@ -12,7 +12,7 @@ import DataStream
 /// have less than or equal to 40 characters. The extra data appended to each string is a CAPI structure that specifies addition information about
 /// the caption.
 public struct SttbfCaption {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbfCaption structure is an STTB structure that has the following additional restrictions on its field values:

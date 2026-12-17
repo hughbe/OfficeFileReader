@@ -14,7 +14,7 @@ import DataStream
 /// that share the same fnpi.fnpt. Because fnpi is unique for all FNIF structures in this STTB structure, FNPI structures can be used by other structures
 /// to reference the file names in this STTB structure.
 public struct SttbFnm {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbFnm structure is an STTB with the following additional restrictions on its field values:

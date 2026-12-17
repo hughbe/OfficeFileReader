@@ -13,7 +13,7 @@ public struct RouteSlipInfo {
     public let cbEntryID: Int16
     public let cbszName: Int16
     public let rgbEntryId: [UInt8]
-    public let szName: String
+    public let szName: ANSIString
     
     public init(dataStream: inout DataStream) throws {
         /// cbEntryID (2 bytes): A 16-bit signed integer that specifies the number of bytes in rgbEntryId.
@@ -30,6 +30,6 @@ public struct RouteSlipInfo {
         
         /// szName (variable): A narrow string that specifies the name or e-mail alias of the routing slip recipient. The length of the string MUST be equal to
         /// cbszName. The string is encoded by using the operating system code page of the computer that last saved this file.
-        self.szName = try dataStream.readANSIText(count: Int(self.cbszName))
+        self.szName = try dataStream.readANSIString(count: Int(self.cbszName))
     }
 }

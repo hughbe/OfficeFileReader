@@ -13,7 +13,7 @@ import DataStream
 public struct FileMoniker {
     public let cAnti: UInt16
     public let ansiLength: UInt32
-    public let ansiPath: String
+    public let ansiPath: ANSIString
     public let endServer: UInt16
     public let versionNumber: UInt16
     public let reserved1: [UInt8]
@@ -36,7 +36,7 @@ public struct FileMoniker {
         
         /// ansiPath (variable): A null-terminated array of ANSI characters that specifies the file path. The number of characters in the array is
         /// specified by ansiLength.
-        self.ansiPath = try dataStream.readANSIText(count: Int(self.ansiLength) - 1)
+        self.ansiPath = try dataStream.readANSIString(count: Int(self.ansiLength) - 1)
         
         /// endServer (2 bytes): An unsigned integer that specifies the number of Unicode characters used to specify the server portion of the
         /// path if the path is a UNC path (including the leading "\\"). If the path is not a UNC path, this field MUST equal 0xFFFF.

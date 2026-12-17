@@ -11,7 +11,7 @@ import DataStream
 /// The SttbfRMark structure is an STTB structure where the strings specify the names of the authors of the revision marks, comments, and e-mail messages
 /// in the document. There is no extra data appended to the strings of this STTB. The first entry MUST be "Unknown".
 public struct SttbfRMark {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbfRMark structure is an STTB with the following additional restrictions on its field values:

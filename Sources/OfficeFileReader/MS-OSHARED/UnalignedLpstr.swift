@@ -16,12 +16,14 @@ public struct UnalignedLpstr {
     public let cch: UInt32
     public let value: String
     
-    public init(dataStream: inout DataStream) throws {
+    /// - Parameter codePage: The enclosing property set's CodePage property ([MS-OLEPS] 2.18.2), which gives the encoding of
+    ///   Lpstr and UnalignedLpstr values. OlePropertySet reads it as `PropertySet.codePage`. Pass nil if it isn't known.
+    public init(dataStream: inout DataStream, codePage: UInt16?) throws {
         /// cch (4 bytes): An unsigned integer specifying the number of single-byte characters in the value field. SHOULD be less than or equal
         /// to 0x0000FFFF.<18>
         self.cch = try dataStream.read(endianess: .littleEndian)
         
         /// value (variable): A null-terminated array of single-byte characters defining the string.
-        self.value = try dataStream.readANSIText(count: Int(self.cch))
+        self.value = try dataStream.readCodePageText(count: Int(self.cch), codePage: codePage)
     }
 }

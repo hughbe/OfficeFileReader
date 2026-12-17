@@ -11,7 +11,7 @@ import DataStream
 /// The SttbProtUser structure is an STTB structure in which the strings specify the usernames of users who have different roles with respect to a protected
 /// range of content in the document.
 public struct SttbProtUser {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// Each string is either the name of a mapped Windows user or group account that MUST be in the form "DOMAIN\NAME" or a valid e-mail

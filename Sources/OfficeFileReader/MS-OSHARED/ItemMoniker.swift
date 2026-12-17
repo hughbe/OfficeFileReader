@@ -13,10 +13,10 @@ import DataStream
 /// object within a compound document, or a range of cells within a spreadsheet. For more information about item monikers, see [MSDN-IMCOM].
 public struct ItemMoniker {
     public let delimiterLength: UInt32
-    public let delimiterAnsi: String
+    public let delimiterAnsi: ANSIString
     public let delimiterUnicode: String
     public let itemLength: UInt32
-    public let itemAnsi: String
+    public let itemAnsi: ANSIString
     public let itemUnicode: String
     
     public init(dataStream: inout DataStream) throws {
@@ -28,7 +28,7 @@ public struct ItemMoniker {
         /// delimiterAnsi (variable): A null-terminated array of ANSI characters that specifies a delimiter for this moniker. Delimiters are used to separate
         /// monikers that are part of a collection of monikers in a composite moniker. The number of characters in the array is determined by the
         /// position of the terminating NULL character.
-        self.delimiterAnsi = try dataStream.readNullTerminatedANSIText()
+        self.delimiterAnsi = try dataStream.readNullTerminatedANSIString()
         
         /// delimiterUnicode (variable): An optional array of Unicode characters that specifies a delimiter for this moniker if the delimiter cannot be
         /// completely specified in ANSI characters. This field MUST exist if and only if delimiterLength is greater than the size of delimiterAnsi in
@@ -47,7 +47,7 @@ public struct ItemMoniker {
         
         /// itemAnsi (variable): A null-terminated array of ANSI characters that specifies the string used to identify this item in a collection of items.
         /// The number of characters in this array is specified by itemLength.
-        self.itemAnsi = try dataStream.readNullTerminatedANSIText()
+        self.itemAnsi = try dataStream.readNullTerminatedANSIString()
         
         /// itemUnicode (variable): An optional array of Unicode characters that specifies the string used to identify this item in a collection of items,
         /// if the string cannot be completely specified in ANSI characters. This field MUST exist if and only if itemLength is greater than the size of

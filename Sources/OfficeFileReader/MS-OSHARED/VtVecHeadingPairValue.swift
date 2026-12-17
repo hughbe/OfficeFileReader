@@ -15,7 +15,9 @@ public struct VtVecHeadingPairValue {
     public let cElements: UInt32
     public let rgHeadingPairs: [VtHeadingPair]
     
-    public init(dataStream: inout DataStream) throws {
+    /// - Parameter codePage: The enclosing property set's CodePage property ([MS-OLEPS] 2.18.2), which gives the encoding of
+    ///   Lpstr and UnalignedLpstr values. OlePropertySet reads it as `PropertySet.codePage`. Pass nil if it isn't known.
+    public init(dataStream: inout DataStream, codePage: UInt16?) throws {
         /// cElements (4 bytes): An unsigned integer specifying the count of elements in the rgHeadingPairs field. The number of elements in
         /// rgHeadingPairs MUST be half of this value. This value MUST be even.
         self.cElements = try dataStream.read(endianess: .littleEndian)
@@ -28,7 +30,7 @@ public struct VtVecHeadingPairValue {
         let count = self.cElements / 2
         rgHeadingPairs.reserveCapacity(Int(count))
         for _ in 0..<count  {
-            rgHeadingPairs.append(try VtHeadingPair(dataStream: &dataStream))
+            rgHeadingPairs.append(try VtHeadingPair(dataStream: &dataStream, codePage: codePage))
         }
         
         self.rgHeadingPairs = rgHeadingPairs

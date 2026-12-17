@@ -12,7 +12,7 @@ import DataStream
 /// the document, automatically has a caption inserted with it. The extra data which is appended to each string is an unsigned 16-bit integer that specifies
 /// a zero-based index into SttbfCaption. The data at that index defines the caption that is inserted.
 public struct SttbfAutoCaption {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbfAutoCaption structure is an STTB structure that has following additional restrictions on its field values:

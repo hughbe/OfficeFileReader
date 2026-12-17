@@ -13,7 +13,7 @@ import DataStream
 /// a PRTI which contains information about the range-level protection bookmarks in the document. In a document, the number of range-level protection
 /// bookmarks MUST NOT exceed 0x00007FF0.
 public struct SttbfBkmkProt {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbfBkmkProt structure is an STTB structure that has the following additional restrictions on its field values:

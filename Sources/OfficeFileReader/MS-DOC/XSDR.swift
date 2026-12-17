@@ -12,8 +12,8 @@ import DataStream
 public struct XSDR {
     public let wzURI: String
     public let wzManifestLocation: String
-    public let sttbElements: STTB<String>
-    public let sttbAttributes: STTB<String>
+    public let sttbElements: STTB<ANSIOrUnicodeString>
+    public let sttbAttributes: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// wzURI (variable): A Unicode string that indicates the URI of this schema definition. The string is length-prefixed with a 16-bit integer and is not

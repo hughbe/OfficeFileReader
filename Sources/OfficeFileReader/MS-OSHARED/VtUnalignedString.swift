@@ -16,7 +16,9 @@ public struct VtUnalignedString {
     public let padding: UInt16
     public let stringValue: StringValue
     
-    public init(dataStream: inout DataStream) throws {
+    /// - Parameter codePage: The enclosing property set's CodePage property ([MS-OLEPS] 2.18.2), which gives the encoding of
+    ///   Lpstr and UnalignedLpstr values. OlePropertySet reads it as `PropertySet.codePage`. Pass nil if it isn't known.
+    public init(dataStream: inout DataStream, codePage: UInt16?) throws {
         /// stringType (2 bytes): An unsigned integer that MUST be VT_LPSTR (0x001E) or VT_LPWSTR (0x001F).
         let stringType: UInt16 = try dataStream.read(endianess: .littleEndian)
         if stringType != 0x001E && stringType != 0x001F {
@@ -33,7 +35,7 @@ public struct VtUnalignedString {
         /// VT_LPSTR (0x001E) UnalignedLpstr (section 2.3.3.1.5)
         /// VT_LPWSTR (0x001F) Lpwstr (section 2.3.3.1.6)
         if self.stringType == 0x001E {
-            self.stringValue = .lpstr(data: try UnalignedLpstr(dataStream: &dataStream))
+            self.stringValue = .lpstr(data: try UnalignedLpstr(dataStream: &dataStream, codePage: codePage))
         } else {
             self.stringValue = .lpwstr(data: try Lpwstr(dataStream: &dataStream))
         }

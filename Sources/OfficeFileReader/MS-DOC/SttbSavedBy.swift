@@ -13,7 +13,7 @@ import DataStream
 /// pairs are in order from the earliest saved file to the latest saved file. This STTB structure MUST have an even number of strings, and MUST have less than
 /// or equal to 20 strings. There is no extra data appended to the strings of this STTB.
 public struct SttbSavedBy {
-    public let sttb: STTB<String>
+    public let sttb: STTB<ANSIOrUnicodeString>
     
     public init(dataStream: inout DataStream) throws {
         /// The SttbSavedBy structure is an STTB structure that has the following additional restrictions on its field values:
