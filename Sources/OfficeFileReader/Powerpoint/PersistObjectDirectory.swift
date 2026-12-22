@@ -14,7 +14,13 @@ public struct PersistObjectDirectory {
     public init(dataStream: inout DataStream) throws {
         var stack: [PersistDirectoryAtom] = []
         var userEditAtom: UserEditAtom
+        // A damaged file can link an edit to itself or to a later one, which would never end.
+        var visited: Set<Int> = []
         repeat {
+            guard visited.insert(dataStream.position).inserted else {
+                throw OfficeFileError.corrupted
+            }
+
             /// 3. Read the UserEditAtom record at the current offset. Let this record be a live record.
             userEditAtom = try UserEditAtom(dataStream: &dataStream)
             
