@@ -32,7 +32,6 @@ public struct RecordHeader {
         if let recType = RecordType(rawValue: recTypeRaw) {
             self.recType = recType
         } else {
-            print("UNKNOWN: \(recTypeRaw.hexString)")
             self.recType = .unknown
         }
         

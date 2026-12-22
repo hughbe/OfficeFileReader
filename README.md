@@ -30,3 +30,21 @@ let data = Data(contentsOfFile: "<path-to-file>.ppt")!
 let file = try PptFile(data: data)
 print(file)
 ```
+
+To read only the text of a file, without its formatting:
+
+```swift
+import OfficeFileReader
+
+let document = try DocumentText(data: docData)
+print(document.text)
+
+let presentation = try PresentationText(data: pptData)
+for slide in presentation.slides {
+    print(slide.text, slide.notes)
+}
+```
+
+`DocumentText` and `PresentationText` read only the structures that hold text and check every offset, so use them for files
+from an unknown source. Pass `limit` to stop after a number of UTF-16 code units. A file that needs a password throws
+`OfficeFileError.encrypted`.
