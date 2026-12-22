@@ -19,7 +19,7 @@ let package = Package(
         .package(url: "https://github.com/hughbe/Inflate", from: "1.0.0"),
         .package(url: "https://github.com/hughbe/DataStream", from: "2.1.7"),
         .package(url: "https://github.com/hughbe/CodePages", from: "1.0.2"),
-        .package(url: "https://github.com/hughbe/CompoundFileReader", from: "2.1.5"),
+        .package(url: "https://github.com/hughbe/CompoundFileReader", from: "2.1.6"),
         .package(url: "https://github.com/hughbe/OleAutomationDataTypes", from: "1.0.4"),
         .package(url: "https://github.com/hughbe/OleDataTypes", from: "1.0.4"),
         .package(url: "https://github.com/hughbe/OlePropertySet", from: "1.0.2"),
