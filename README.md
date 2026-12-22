@@ -54,5 +54,6 @@ for sheet in workbook.sheets {
 them for files from an unknown source. Pass `limit` to stop after a number of UTF-16 code units. A file that needs a password
 throws `OfficeFileError.encrypted`.
 
-`SpreadsheetText` reads workbooks from Excel 5.0 to Excel 2003. It gives numbers without their cell formats, so a date is a
-serial number.
+`SpreadsheetText` reads workbooks from Excel 5.0 to Excel 2003. It gives numbers without their cell formats, except
+that dates and times are written with the year first, such as `2026-12-22 14:30`. `SpreadsheetNumberFormat` does that conversion,
+and also works for the format codes in `.xlsx` files.

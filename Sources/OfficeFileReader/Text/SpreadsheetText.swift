@@ -21,7 +21,8 @@ public struct SpreadsheetText {
         /// Whether Excel leaves the sheet out of its tabs.
         public let isHidden: Bool
         /// The cells that aren't empty, with a tab between two cells and a newline after each row. A number is written in full,
-        /// without the cell's format, so a date is its serial number. A formula gives its result.
+        /// without the cell's format. A date or time is written as `SpreadsheetNumberFormat` gives it, such as "2026-12-22 14:30". A
+        /// formula gives its result.
         public let cells: String
         /// The text of the sheet's comments and text boxes.
         public let comments: [String]
@@ -61,12 +62,14 @@ public struct SpreadsheetText {
             static let formula: UInt16 = 0x0006
             static let eof: UInt16 = 0x000A
             static let note: UInt16 = 0x001C
+            static let date1904: UInt16 = 0x0022
             static let filePass: UInt16 = 0x002F
             static let `continue`: UInt16 = 0x003C
             static let codePage: UInt16 = 0x0042
             static let boundSheet: UInt16 = 0x0085
             static let mulRk: UInt16 = 0x00BD
             static let rString: UInt16 = 0x00D6
+            static let xf: UInt16 = 0x00E0
             static let sst: UInt16 = 0x00FC
             static let labelSst: UInt16 = 0x00FD
             static let txO: UInt16 = 0x01B6
@@ -74,6 +77,7 @@ public struct SpreadsheetText {
             static let label: UInt16 = 0x0204
             static let string: UInt16 = 0x0207
             static let rk: UInt16 = 0x027E
+            static let format: UInt16 = 0x041E
             static let bof: UInt16 = 0x0809
         }
 
@@ -89,6 +93,9 @@ public struct SpreadsheetText {
         private var isUnicode = true
         private var codePage: UInt32 = 1252
         private var strings: [String] = []
+        /// The number format of each of the workbook's cell formats, which cells refer to by index.
+        private var cellFormats: [SpreadsheetNumberFormat] = []
+        private var isFrom1904 = false
         /// How many more records to read. A real file reads each record once, so this ends a file whose sheets are all in the same
         /// place.
         private var recordsLeft: Int
@@ -126,6 +133,8 @@ public struct SpreadsheetText {
             isUnicode = try input.uint16(at: bof.body.lowerBound) >= 0x0600
 
             var places: [(offset: Int, isHidden: Bool, type: UInt8, name: Range<Int>)] = []
+            var formats: [UInt16: SpreadsheetNumberFormat] = [:]
+            var formatIDs: [UInt16] = []
             var position = bof.body.upperBound
             globals: while let record = self.record(at: position) {
                 position = record.body.upperBound
@@ -143,12 +152,21 @@ public struct SpreadsheetText {
                     let bodies = continued(record)
                     strings = sharedStrings(in: bodies)
                     position = bodies[bodies.count - 1].upperBound
+                case RecordType.date1904 where record.body.count >= 2:
+                    isFrom1904 = try input.uint16(at: record.body.lowerBound) == 1
+                case RecordType.format where record.body.count >= 3:
+                    /// [MS-XLS] 2.4.126 Format: the number that cell formats use for it, and its code.
+                    formats[try input.uint16(at: record.body.lowerBound)] = SpreadsheetNumberFormat(code: formatCode(in: record.body))
+                case RecordType.xf where record.body.count >= 4:
+                    /// [MS-XLS] 2.4.353 XF: a font, then a number format.
+                    formatIDs.append(try input.uint16(at: record.body.lowerBound + 2))
                 case RecordType.eof:
                     break globals
                 default:
                     break
                 }
             }
+            cellFormats = formatIDs.map { formats[$0] ?? SpreadsheetNumberFormat(builtIn: Int($0)) }
 
             var sheets: [Sheet] = []
             for place in places where !reachedLimit {
@@ -174,6 +192,24 @@ public struct SpreadsheetText {
                 return text.characters(count, isWide: flags & 1 != 0)
             }
             return decode(range.lowerBound + 1..<min(range.lowerBound + 1 + count, range.upperBound))
+        }
+
+        /// [MS-XLS] 2.5.294 XLUnicodeString, or in Excel 5.0 and 95, a one-byte length and that many bytes.
+        private func formatCode(in range: Range<Int>) -> String {
+            if isUnicode {
+                return string(in: [range], skipping: 2)
+            }
+            let start = range.lowerBound + 3
+            return decode(start..<min(start + Int(input.bytes[start - 1]), range.upperBound))
+        }
+
+        /// A number, or the date or time it stands for in its cell's format.
+        private func text(of value: Double, cellFormat: UInt16?) -> String {
+            guard let index = cellFormat.map(Int.init), index < cellFormats.count,
+                  let date = cellFormats[index].text(of: value, isFrom1904: isFrom1904) else {
+                return SpreadsheetText.plain(value)
+            }
+            return date
         }
 
         private func decode(_ range: Range<Int>) -> String {
@@ -234,18 +270,19 @@ public struct SpreadsheetText {
                     }
                 case RecordType.number where size >= 14:
                     if let row = try? input.uint16(at: start), let value = double(at: start + 6) {
-                        cells.append(limited(SpreadsheetText.plain(value)), row: row)
+                        cells.append(limited(text(of: value, cellFormat: try? input.uint16(at: start + 4))), row: row)
                     }
                 case RecordType.rk where size >= 10:
                     if let row = try? input.uint16(at: start), let value = try? input.uint32(at: start + 6) {
-                        cells.append(limited(SpreadsheetText.plain(rk: value)), row: row)
+                        cells.append(limited(text(of: SpreadsheetText.number(rk: value), cellFormat: try? input.uint16(at: start + 4))), row: row)
                     }
                 case RecordType.mulRk where size >= 6:
                     /// [MS-XLS] 2.4.175 MulRk: a row and column, a format and number for each cell, and the last column.
                     if let row = try? input.uint16(at: start) {
                         for index in 0..<(size - 6) / 6 where !reachedLimit {
                             if let value = try? input.uint32(at: start + 6 + index * 6) {
-                                cells.append(limited(SpreadsheetText.plain(rk: value)), row: row)
+                                let format = try? input.uint16(at: start + 4 + index * 6)
+                                cells.append(limited(text(of: SpreadsheetText.number(rk: value), cellFormat: format)), row: row)
                             }
                         }
                     }
@@ -257,7 +294,7 @@ public struct SpreadsheetText {
                     }
                     if (try? input.uint16(at: start + 12)) != 0xFFFF {
                         if let value = double(at: start + 6) {
-                            cells.append(limited(SpreadsheetText.plain(value)), row: row)
+                            cells.append(limited(text(of: value, cellFormat: try? input.uint16(at: start + 4))), row: row)
                         }
                     } else if input.bytes[start + 6] == 0 {
                         formulaRow = row
@@ -359,10 +396,10 @@ public struct SpreadsheetText {
 
     /// [MS-XLS] 2.5.217 RkNumber: the high 30 bits of a floating-point number or a 30-bit integer, which may be a hundred times the
     /// value.
-    private static func plain(rk: UInt32) -> String {
+    private static func number(rk: UInt32) -> Double {
         let isInteger = rk & 2 != 0
         let value = isInteger ? Double(Int32(bitPattern: rk) >> 2) : Double(bitPattern: UInt64(rk & 0xFFFF_FFFC) << 32)
-        return plain(rk & 1 != 0 ? value / 100 : value)
+        return rk & 1 != 0 ? value / 100 : value
     }
 
     /// A number without a decimal point if it's whole.
