@@ -1,7 +1,6 @@
 import XCTest
 import DataStream
 import CompoundFileReader
-import DataCompression
 @testable import OfficeFileReader
 
 final class PptFileTests: XCTestCase {
@@ -81,10 +80,10 @@ final class PptFileTests: XCTestCase {
                 return
             }
             
-            let deflatedData = Data(vbaData.pptVbaProjStgCompressed).deflate()!
-            XCTAssertNotNil(deflatedData)
-            //var deflatedDataStream = DataStream(deflatedData)
-            // let cfb = try CompoundFile(dataStream: &dataStream)
+            let inflatedData = try vbaData.decompressedData()
+            XCTAssertEqual(Int(vbaData.decompressedSize), inflatedData.count)
+            _ = try CompoundFile(data: inflatedData)
+            XCTAssertThrowsError(try decompressStorage(vbaData.pptVbaProjStgCompressed, expectedSize: vbaData.decompressedSize + 1))
         }
     }
     

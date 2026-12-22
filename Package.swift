@@ -16,23 +16,23 @@ let package = Package(
     ],
     dependencies: [
         // Dependencies declare other packages that this package depends on.
-        .package(url: "https://github.com/mw99/DataCompression", from: "3.10.0"),
-        .package(url: "https://github.com/hughbe/DataStream", from: "2.1.5"),
+        .package(url: "https://github.com/hughbe/Inflate", from: "1.0.0"),
+        .package(url: "https://github.com/hughbe/DataStream", from: "2.1.7"),
         .package(url: "https://github.com/hughbe/CodePages", from: "1.0.2"),
-        .package(url: "https://github.com/hughbe/CompoundFileReader", from: "2.1.3"),
-        .package(url: "https://github.com/hughbe/OleAutomationDataTypes", from: "1.0.3"),
-        .package(url: "https://github.com/hughbe/OleDataTypes", from: "1.0.3"),
+        .package(url: "https://github.com/hughbe/CompoundFileReader", from: "2.1.5"),
+        .package(url: "https://github.com/hughbe/OleAutomationDataTypes", from: "1.0.4"),
+        .package(url: "https://github.com/hughbe/OleDataTypes", from: "1.0.4"),
         .package(url: "https://github.com/hughbe/OlePropertySet", from: "1.0.2"),
         .package(url: "https://github.com/hughbe/VBAFileReader", from: "1.0.3"),
         .package(url: "https://github.com/hughbe/WindowsDataTypes", from: "1.2.3"),
-        .package(url: "https://github.com/hughbe/WmfReader", from: "1.0.8"),
+        .package(url: "https://github.com/hughbe/WmfReader", from: "1.0.9"),
     ],
     targets: [
         // Targets are the basic building blocks of a package. A target can define a module or a test suite.
         // Targets can depend on other targets in this package, and on products in packages this package depends on.
         .target(
             name: "OfficeFileReader",
-            dependencies: ["CodePages", "CompoundFileReader", "DataCompression", "DataStream", "OleDataTypes", "OleAutomationDataTypes", "OlePropertySet", "VBAFileReader", "WindowsDataTypes", "WmfReader"]),
+            dependencies: ["CodePages", "CompoundFileReader", "DataStream", "Inflate", "OleDataTypes", "OleAutomationDataTypes", "OlePropertySet", "VBAFileReader", "WindowsDataTypes", "WmfReader"]),
         .testTarget(
             name: "OfficeFileReaderTests",
             dependencies: ["OfficeFileReader"],

@@ -15,17 +15,8 @@
         "repositoryURL": "https://github.com/hughbe/CompoundFileReader",
         "state": {
           "branch": null,
-          "revision": "d536008427fcd72786836028cc1ab1faf385a162",
-          "version": "2.1.3"
-        }
-      },
-      {
-        "package": "DataCompression",
-        "repositoryURL": "https://github.com/mw99/DataCompression",
-        "state": {
-          "branch": null,
-          "revision": "448d26cac72da105fc36549f85ab00e197eb56f4",
-          "version": "3.10.0"
+          "revision": "e66af4e40ddc37e747e38a10060d0ca8a8e9c4d8",
+          "version": "2.1.5"
         }
       },
       {
@@ -33,8 +24,17 @@
         "repositoryURL": "https://github.com/hughbe/DataStream",
         "state": {
           "branch": null,
-          "revision": "df1f321d1ebdae0af466111787f4d5d664120322",
-          "version": "2.1.5"
+          "revision": "768c49dbb0afb9b5aaa8fb0257999c5bab58eacd",
+          "version": "2.1.7"
+        }
+      },
+      {
+        "package": "Inflate",
+        "repositoryURL": "https://github.com/hughbe/Inflate",
+        "state": {
+          "branch": null,
+          "revision": "4b3aa7d1652cfd27db0846075fd80e5e7b0826a2",
+          "version": "1.0.0"
         }
       },
       {
@@ -42,8 +42,8 @@
         "repositoryURL": "https://github.com/hughbe/OleAutomationDataTypes",
         "state": {
           "branch": null,
-          "revision": "3c53c634a521c33091600863562d07bc74128a8b",
-          "version": "1.0.3"
+          "revision": "89aa9d4efc56706c322a4d6276c93f8a24c736c9",
+          "version": "1.0.4"
         }
       },
       {
@@ -51,8 +51,8 @@
         "repositoryURL": "https://github.com/hughbe/OleDataTypes",
         "state": {
           "branch": null,
-          "revision": "a2b407b64a21f780a336ba46898387ded28b1fcf",
-          "version": "1.0.3"
+          "revision": "91ef50ed9b29c7567ac7b4bd544ee7ea677b9087",
+          "version": "1.0.4"
         }
       },
       {
@@ -96,8 +96,8 @@
         "repositoryURL": "https://github.com/hughbe/WmfReader",
         "state": {
           "branch": null,
-          "revision": "99ad7f04ecfa9362293a1ced56799d4c9c6ce957",
-          "version": "1.0.8"
+          "revision": "638a3ab74e6ec5f6067f574304da9f378ed90e64",
+          "version": "1.0.9"
         }
       }
     ]
