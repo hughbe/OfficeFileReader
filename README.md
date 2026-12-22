@@ -43,8 +43,16 @@ let presentation = try PresentationText(data: pptData)
 for slide in presentation.slides {
     print(slide.text, slide.notes)
 }
+
+let workbook = try SpreadsheetText(data: xlsData, limit: 1_000_000)
+for sheet in workbook.sheets {
+    print(sheet.name, sheet.cells, sheet.comments)
+}
 ```
 
-`DocumentText` and `PresentationText` read only the structures that hold text and check every offset, so use them for files
-from an unknown source. Pass `limit` to stop after a number of UTF-16 code units. A file that needs a password throws
-`OfficeFileError.encrypted`.
+`DocumentText`, `PresentationText` and `SpreadsheetText` read only the structures that hold text and check every offset, so use
+them for files from an unknown source. Pass `limit` to stop after a number of UTF-16 code units. A file that needs a password
+throws `OfficeFileError.encrypted`.
+
+`SpreadsheetText` reads workbooks from Excel 5.0 to Excel 2003. It gives numbers without their cell formats, so a date is a
+serial number.
