@@ -76,6 +76,33 @@ final class SpreadsheetTextTests: XCTestCase {
         XCTAssertEqual(try SpreadsheetText(data: file("Workbook", stream)).sheets.map(\.cells), ["Paid€1\n0.05"])
     }
 
+    /// Dates and times are numbers whose cells have a date format, which is one of Excel's own or one in the workbook.
+    func testDates() throws {
+        for version: UInt16 in [0x0500, 0x0600] {
+            for isFrom1904 in [false, true] {
+                let code = Array("dd/mm/yyyy hh:mm".utf8)
+                let length = version == 0x0600 ? u16(UInt16(code.count)) + [0] : [UInt8(code.count)]
+                let globals = record(0x0809, u16(version) + u16(0x0005) + [UInt8](repeating: 0, count: 12))
+                    + record(0x0022, u16(isFrom1904 ? 1 : 0)) + record(0x041E, u16(164) + length + code)
+                    + [0, 14, 164, 20, 4].flatMap { record(0x00E0, u16(0) + u16($0) + [UInt8](repeating: 0, count: 16)) }
+                let name: [UInt8] = version == 0x0600 ? [1, 0, 0x41] : [1, 0x41]
+                let offset = globals.count + 4 + 6 + name.count + 4
+                let day: UInt32 = isFrom1904 ? 44916 : 46378
+                let sheet = record(0x0809, u16(version) + u16(0x0010) + [UInt8](repeating: 0, count: 12))
+                    + record(0x0203, u16(0) + u16(0) + u16(2) + f64(Double(day) + 0.6041666667))
+                    + record(0x027E, u16(0) + u16(1) + u16(1) + u32(day << 2 | 2))
+                    + record(0x00BD, u16(1) + u16(0) + u16(0) + u32(day << 2 | 2) + u16(1) + u32(day << 2 | 2) + u16(1))
+                    + record(0x0006, u16(2) + u16(0) + u16(3) + f64(0.75) + [UInt8](repeating: 0, count: 8))
+                    // An amount, and a format that isn't in the workbook.
+                    + record(0x0203, u16(2) + u16(1) + u16(4) + f64(1234.5)) + record(0x0203, u16(2) + u16(2) + u16(99) + f64(8))
+                    + record(0x000A, [])
+                let stream = globals + record(0x0085, u32(UInt32(offset)) + [0, 0] + name) + record(0x000A, []) + sheet
+                let workbook = try SpreadsheetText(data: file(version == 0x0600 ? "Workbook" : "Book", stream))
+                XCTAssertEqual(workbook.sheets.map(\.cells), ["2026-12-22 14:30\t2026-12-22\n\(day)\t2026-12-22\n18:00\t1234.5\t8"])
+            }
+        }
+    }
+
     func testEncryptedWorkbook() throws {
         let stream = record(0x0809, u16(0x0600) + u16(0x0005) + [UInt8](repeating: 0, count: 12)) + record(0x002F, u16(1) + [UInt8](repeating: 0, count: 52))
         XCTAssertThrowsError(try SpreadsheetText(data: file("Workbook", stream))) { error in
