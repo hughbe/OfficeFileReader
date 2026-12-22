@@ -6,6 +6,7 @@
 //
 
 import DataStream
+import Foundation
 
 /// [MS-PPT] 2.10.36 ExOleObjStgCompressedAtom
 /// Referenced by: ExOleObjStg
@@ -48,5 +49,10 @@ public struct ExOleObjStgCompressedAtom {
         guard dataStream.position - startPosition == self.rh.recLen else {
             throw OfficeFileError.corrupted
         }
+    }
+
+    /// Decompresses the OLE object storage and validates its declared size.
+    public func decompressedData() throws -> Data {
+        return try decompressStorage(oleStgCompressed, expectedSize: decompressedSize)
     }
 }

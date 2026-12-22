@@ -6,6 +6,7 @@
 //
 
 import DataStream
+import Foundation
 
 /// [MS-PPT] 2.10.39 ExControlStgCompressedAtom
 /// Referenced by: ExControlStg
@@ -49,5 +50,10 @@ public struct ExControlStgCompressedAtom {
         guard dataStream.position - startPosition == self.rh.recLen else {
             throw OfficeFileError.corrupted
         }
+    }
+
+    /// Decompresses the ActiveX control storage and validates its declared size.
+    public func decompressedData() throws -> Data {
+        return try decompressStorage(pptControlStgCompressed, expectedSize: decompressedSize)
     }
 }

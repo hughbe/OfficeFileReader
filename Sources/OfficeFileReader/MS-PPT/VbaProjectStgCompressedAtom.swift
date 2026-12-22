@@ -6,6 +6,7 @@
 //
 
 import DataStream
+import Foundation
 
 /// [MS-PPT] 2.10.42 VbaProjectStgCompressedAtom
 /// Referenced by: VbaProjectStg
@@ -49,5 +50,10 @@ public struct VbaProjectStgCompressedAtom {
         guard dataStream.position - startPosition == self.rh.recLen else {
             throw OfficeFileError.corrupted
         }
+    }
+
+    /// Decompresses the VBA project storage and validates its declared size.
+    public func decompressedData() throws -> Data {
+        return try decompressStorage(pptVbaProjStgCompressed, expectedSize: decompressedSize)
     }
 }
